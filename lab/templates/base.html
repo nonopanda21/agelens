@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AgeLens CV–招聘广告匹配实验{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+{% if WEB %}<div class="demo-banner">网站版 · 仅供演示和彩排 · 服务器重启或重新部署会清空全部数据 · 正式实验请使用本地 App</div>
+{% elif DEMO %}<div class="demo-banner">演示模式 · 演示数据库 · 数据不属于正式实验</div>{% endif %}
+<header class="top">
+  <span class="brand">AgeLens CV–招聘广告匹配实验</span>
+  {% block topright %}{% endblock %}
+</header>
+<main class="{% block mainclass %}page{% endblock %}">
+{% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+{% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

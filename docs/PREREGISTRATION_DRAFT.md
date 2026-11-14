@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # Preregistration — DRAFT
 
 > **SUPERSEDED 2026-10-29:** the claim, outcomes, decision rules and sample to pre-register are in `docs/EVAL_PLAN.md` sections 4, 6 and 7 (design `crossover-ai-v1`, contextual AI versus fixed template, identical evidence; the 2026-10-27 rules-versus-ad plan is `docs/EVAL_PLAN_v1_rules_vs_ad.md`). The text below belongs to the legacy parallel design. No model is connected and nothing is filed.

@@ -1,0 +1,21 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>配对 {{ row.case_id }}</h1>
+<p><a href="{{ url_for('admin_cases') }}">← 返回列表</a></p>
+{% if frozen %}<p class="flash error">该配对已被开始的正式实验使用，已冻结。要修改请新建一个配对编号。</p>{% endif %}
+<form method="post" class="card">
+  <p>CV：<a href="{{ url_for('admin_material', kind='cv', mid=cv.cv_id) }}">{{ cv.cv_id }}</a> · 广告：<a href="{{ url_for('admin_material', kind='ad', mid=ad.ad_id) }}">{{ ad.ad_id }}</a></p>
+  <label>标准答案 gold_match</label>
+  <label class="chk"><input type="radio" name="gold_match" value="1" {% if row.gold_match == 1 %}checked{% endif %} {% if frozen %}disabled{% endif %}> 1 = 匹配</label>
+  <label class="chk"><input type="radio" name="gold_match" value="0" {% if row.gold_match == 0 %}checked{% endif %} {% if frozen %}disabled{% endif %}> 0 = 不匹配</label>
+  <label for="gr">理由</label><textarea id="gr" name="gold_reason" rows="3" {% if frozen %}disabled{% endif %}>{{ row.gold_reason or '' }}</textarea>
+  {% if not frozen %}
+  <button class="btn primary" name="action" value="save" type="submit">保存</button>
+  <button class="btn danger" name="action" value="delete" type="submit" onclick="return confirm('确定删除配对 {{ row.case_id }}？')">删除</button>
+  {% endif %}
+</form>
+<div class="row" style="align-items:stretch">
+  <section class="card" style="flex:1"><h2>CV · {{ cv.title }}</h2><pre class="preview">{{ cv.text }}</pre></section>
+  <section class="card" style="flex:1"><h2>广告 · {{ ad.title }}</h2><pre class="preview">{{ ad.text }}</pre></section>
+</div>
+{% endblock %}

@@ -12,8 +12,8 @@ revokes it: its sessions stop working at once.
   * personal code: one person. Requests sent with it are kept on the code, so the same code opens them in any browser.
   * shared code: a group (class, other team). Requests are NOT kept on the code (people sharing it must not see each
     other's requests); they stay with the submitting browser's private key, as in local mode.
-Roles: viewer (everything a seeker can do, study participation) and reviewer (viewer + the reviewer workspace).
-Study raters/operators still need the study token on top (api_study.require_study).
+Roles: viewer (everything a seeker can do) and reviewer (viewer + the reviewer workspace).
+The matching experiment at /lab/ is outside this gate; its admin desk needs AGELENS_LAB_ADMIN_PASSWORD.
 """
 import hashlib
 import json
@@ -101,10 +101,12 @@ def check_config():
     valid = load_invites()
     if len(valid) != len(items):
         problems.append("%d of %d AGELENS_INVITES entries are malformed (need id, role viewer|reviewer, sha256)." % (len(items) - len(valid), len(items)))
-    for k in ("AGELENS_REVIEWER_TOKEN", "AGELENS_STUDY_TOKEN"):
-        v = os.environ.get(k, "")
-        if v and len(v) < 16:  # unset is fine: a random in-memory value is used and that desk stays closed
-            problems.append("%s must be at least 16 random characters (or leave it unset to keep that desk closed)." % k)
+    v = os.environ.get("AGELENS_REVIEWER_TOKEN", "")
+    if v and len(v) < 16:  # unset is fine: a random in-memory value is used and that desk stays closed
+        problems.append("AGELENS_REVIEWER_TOKEN must be at least 16 random characters (or leave it unset to keep that desk closed).")
+    v = os.environ.get("AGELENS_LAB_ADMIN_PASSWORD", "")
+    if v and len(v) < 8:  # unset is fine: the /lab/ admin desk stays closed
+        problems.append("AGELENS_LAB_ADMIN_PASSWORD must be at least 8 characters (or leave it unset to keep the /lab/ admin desk closed).")
     return problems
 
 

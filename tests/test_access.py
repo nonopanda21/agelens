@@ -44,10 +44,10 @@ class Base(unittest.TestCase):
         cls.httpd.shutdown()
 
     def setUp(self):
-        self._env = {k: os.environ.get(k) for k in ("AGELENS_PUBLIC", "AGELENS_INVITES", "AGELENS_REVIEWER_TOKEN", "AGELENS_STUDY_TOKEN")}
+        self._env = {k: os.environ.get(k) for k in ("AGELENS_PUBLIC", "AGELENS_INVITES", "AGELENS_REVIEWER_TOKEN", "AGELENS_LAB_ADMIN_PASSWORD")}
         if self.PUBLIC:
             os.environ.update(AGELENS_PUBLIC="1", AGELENS_INVITES=json.dumps(INVITES),
-                              AGELENS_REVIEWER_TOKEN="reviewer-token-for-tests-only", AGELENS_STUDY_TOKEN="study-token-for-tests-only")
+                              AGELENS_REVIEWER_TOKEN="reviewer-token-for-tests-only")
         for lim in (AX.fail_by_client, AX.fail_all, AR.create_limiter, AR.answer_limiter, AR.bad_token_limiter):
             lim.reset()
         with db.connect() as c:
@@ -87,7 +87,7 @@ class Base(unittest.TestCase):
 
 class TestGate(Base):
     def test_api_closed_without_code_static_and_health_open(self):
-        for path in ("/api/overview", "/api/ads", "/api/stats/provinces", "/api/requests/mine", "/api/study/config", "/api/reviewer/requests"):
+        for path in ("/api/overview", "/api/ads", "/api/stats/provinces", "/api/requests/mine", "/api/reviewer/requests"):
             s, b, _ = self.call("GET", path)
             self.assertEqual(s, 401, path)
             self.assertTrue(b.get("invite_required"), path)
@@ -159,11 +159,6 @@ class TestRoles(Base):
         # the shared reviewer token still works too (with a session to pass the gate)
         self.assertEqual(self.call("GET", "/api/reviewer/requests", headers=dict(v, **{"X-Reviewer-Token": "reviewer-token-for-tests-only"}))[0], 200)
 
-    def test_study_desk_needs_the_study_token_as_well(self):
-        r, _ = self.enter("rev")
-        self.assertEqual(self.call("GET", "/api/study/rater/status", headers=r)[0], 401)
-        self.assertEqual(self.call("GET", "/api/study/config", headers=r)[0], 200)
-
 
 class TestPersonalCodes(Base):
     def test_personal_code_keeps_requests_across_browsers(self):
@@ -194,15 +189,17 @@ class TestPersonalCodes(Base):
 
 class TestConfigCheck(unittest.TestCase):
     def test_check_config(self):
-        old = {k: os.environ.get(k) for k in ("AGELENS_INVITES", "AGELENS_REVIEWER_TOKEN", "AGELENS_STUDY_TOKEN")}
+        old = {k: os.environ.get(k) for k in ("AGELENS_INVITES", "AGELENS_REVIEWER_TOKEN", "AGELENS_LAB_ADMIN_PASSWORD")}
         try:
-            os.environ.update(AGELENS_INVITES="", AGELENS_REVIEWER_TOKEN="", AGELENS_STUDY_TOKEN="")
+            os.environ.update(AGELENS_INVITES="", AGELENS_REVIEWER_TOKEN="", AGELENS_LAB_ADMIN_PASSWORD="")
             self.assertEqual(AX.check_config(), [])  # open demo: nothing required
             os.environ.update(AGELENS_INVITES="[]", AGELENS_REVIEWER_TOKEN="short")
             self.assertEqual(len(AX.check_config()), 2)
+            os.environ["AGELENS_LAB_ADMIN_PASSWORD"] = "abc"
+            self.assertEqual(len(AX.check_config()), 3)
             os.environ["AGELENS_INVITES"] = "not json"
             self.assertEqual(AX.check_config(), ["AGELENS_INVITES is not valid JSON."])
-            os.environ.update(AGELENS_INVITES=json.dumps(INVITES + [{"id": "bad"}]), AGELENS_REVIEWER_TOKEN="x" * 20, AGELENS_STUDY_TOKEN="y" * 20)
+            os.environ.update(AGELENS_INVITES=json.dumps(INVITES + [{"id": "bad"}]), AGELENS_REVIEWER_TOKEN="x" * 20, AGELENS_LAB_ADMIN_PASSWORD="y" * 20)
             self.assertEqual(len(AX.check_config()), 1)
             os.environ["AGELENS_INVITES"] = json.dumps(INVITES)
             self.assertEqual(AX.check_config(), [])
@@ -215,13 +212,13 @@ class TestConfigCheck(unittest.TestCase):
 
 
 class TestOpenPublicDemo(Base):
-    """Public mode without AGELENS_INVITES: open to everyone; reviewer and study desks closed unless their token is set."""
+    """Public mode without AGELENS_INVITES: open to everyone; the reviewer desk closed unless its token is set."""
     PUBLIC = False
 
     def setUp(self):
         super().setUp()
         os.environ["AGELENS_PUBLIC"] = "1"
-        for k in ("AGELENS_INVITES", "AGELENS_REVIEWER_TOKEN", "AGELENS_STUDY_TOKEN"):
+        for k in ("AGELENS_INVITES", "AGELENS_REVIEWER_TOKEN", "AGELENS_LAB_ADMIN_PASSWORD"):
             os.environ.pop(k, None)
 
     def test_open_without_code(self):
@@ -233,7 +230,6 @@ class TestOpenPublicDemo(Base):
     def test_desks_closed_and_no_token_files(self):
         before = {p: p.exists() for p in (db.DATA_DIR / "reviewer_token",)}
         self.assertEqual(self.call("GET", "/api/reviewer/requests", headers={"X-Reviewer-Token": "guess-guess-guess"})[0], 401)
-        self.assertEqual(self.call("GET", "/api/study/rater/status", headers={"X-Study-Token": "guess-guess-guess", "X-Rater-Id": "R1"})[0], 401)
         self.assertEqual({p: p.exists() for p in before}, before)  # nothing written
 
     def test_diag_still_off(self):

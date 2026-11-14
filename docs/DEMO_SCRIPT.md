@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 > Dated: written before a model was connected and before the randomized test. Check against the live site and `docs/EVAL_PLAN.md`.
 
 # Demo script

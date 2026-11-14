@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>欢迎参加测试</h1>
+{% if exp %}
+<section class="card">
+  <h2>开始测试</h2>
+  <p>本轮实验：<strong>{{ exp.name }}</strong></p>
+  <form method="post" action="{{ url_for('join') }}">
+    <label for="name">请输入你的姓名</label>
+    <input id="name" name="name" maxlength="60" required autocomplete="off">
+    {% if WEB %}<p class="hint">这是网站上的演示版本，请使用化名，不要输入真实姓名。</p>{% endif %}
+    <button class="btn primary" type="submit">下一步</button>
+  </form>
+  <p class="hint">系统会自动生成一个测试者编号（例如“测试者 001”），请记下它。</p>
+</section>
+<section class="card quiet">
+  <h2>继续已开始的测试</h2>
+  <p class="hint">如果浏览器被关闭，可以输入测试者编号和同样的姓名继续。已完成的题目不会重做。</p>
+  <form method="post" action="{{ url_for('resume') }}" class="row">
+    <input name="number" placeholder="编号，例如 001" required autocomplete="off" aria-label="测试者编号">
+    <input name="name" placeholder="姓名" required autocomplete="off" aria-label="姓名">
+    <button class="btn" type="submit">继续</button>
+  </form>
+</section>
+{% else %}
+<section class="card"><p>目前没有正在进行的实验。请等待管理员开始实验。</p></section>
+{% endif %}
+<p class="footer-link"><a href="{{ url_for('admin_login') }}">管理员入口</a></p>
+{% endblock %}

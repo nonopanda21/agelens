@@ -1,0 +1,25 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>管理总览</h1>
+<section class="card">
+  <p>题库：CV {{ counts.cvs }} 份 · 招聘广告 {{ counts.ads }} 条 · 测试题（配对）{{ counts.cases }} 道 · 实验 {{ counts.experiments }} 个 · 测试者 {{ counts.participants }} 人</p>
+  <p class="hint">数据库文件：{{ db_path }}（备份方法见 README）</p>
+  <p class="hint">步骤：① 导入 CV ② 导入招聘广告 ③ 建立配对并人工设置标准答案 ④ 新建实验、选择 N 道题、开始 ⑤ 测试者在首页输入姓名作答 ⑥ 导出 CSV。</p>
+</section>
+<section class="card">
+  <h2>实验</h2>
+  <form method="post" action="{{ url_for('admin_exp_new') }}"><button class="btn primary" type="submit">新建实验</button></form>
+  <table>
+    <tr><th>编号</th><th>名称</th><th>状态</th><th>N</th><th>测试者</th><th>题库版本</th><th>开始时间</th></tr>
+    {% for e in exps %}
+    <tr>
+      <td><a href="{{ url_for('admin_exp', eid=e.experiment_id) }}">#{{ e.experiment_id }}</a></td>
+      <td><a href="{{ url_for('admin_exp', eid=e.experiment_id) }}">{{ e.name }}</a>{% if e.parent_id %} <span class="hint">（由 #{{ e.parent_id }} 复制）</span>{% endif %}</td>
+      <td><span class="badge {{ e.status }}">{{ {'draft':'草稿','active':'进行中','closed':'已结束'}[e.status] }}</span></td>
+      <td class="num">{{ e.n_trials }}</td><td class="num">{{ e.n_people }}</td>
+      <td>{{ e.dataset_version or '' }}</td><td>{{ e.started_at or '' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="hint">还没有实验。</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

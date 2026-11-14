@@ -165,7 +165,8 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "AgeLens"
 
     def log_message(self, fmt, *args):  # method + path only, no query/body
-        sys.stderr.write("%s %s -> %s\n" % (self.command, urlparse(self.path).path, args[1] if len(args) > 1 else ""))
+        path = re.sub(r"^(/lab/(?:api/)?p/)[^/]+", r"\1…", urlparse(self.path).path)   # no participant tokens in logs
+        sys.stderr.write("%s %s -> %s\n" % (self.command, path, args[1] if len(args) > 1 else ""))
 
     def _send(self, resp):
         self.send_response(resp.status)
@@ -188,6 +189,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _dispatch(self):
         u = urlparse(self.path)
+        if u.path == "/lab" or u.path.startswith("/lab/"):   # the matching experiment (lab/), a demo on this site
+            return self._lab(u)
         try:
             if u.path.startswith("/api/"):
                 fn, params = router.match(self.command, u.path)
@@ -214,6 +217,20 @@ class Handler(BaseHTTPRequestHandler):
             self._json(e.status, dict(e.extra, error=e.message))
         except Exception as e:  # never leak internals or request data
             sys.stderr.write("ERROR %s %s: %s\n" % (self.command, u.path, type(e).__name__))
+            self._json(500, {"error": "Internal error."})
+
+    def _lab(self, u):
+        if u.path == "/lab":
+            self.send_response(301)
+            self.send_header("Location", "/lab/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        try:
+            from . import lab_mount
+            lab_mount.handle(self)
+        except Exception as e:  # never leak internals or request data
+            sys.stderr.write("ERROR %s /lab/…: %s\n" % (self.command, type(e).__name__))
             self._json(500, {"error": "Internal error."})
 
     def _static(self, path):

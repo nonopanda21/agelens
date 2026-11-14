@@ -2,7 +2,7 @@
 # the database is rebuilt from the seeded simulated dataset at every start; requests and sessions are lost on restart.
 # As written it starts an OPEN demo (no invite code; reviewer and study desks closed). Optional, added later in the
 # Render dashboard (Environment), never committed: AGELENS_INVITES (turns the invite gate on; scripts/invite.py env),
-# AGELENS_REVIEWER_TOKEN / AGELENS_STUDY_TOKEN (open those desks to people who know the token).
+# AGELENS_REVIEWER_TOKEN (opens the reviewer desk), AGELENS_LAB_ADMIN_PASSWORD (opens the /lab/ demo admin desk).
 services:
   - type: web
     name: agelens-demo

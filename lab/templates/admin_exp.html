@@ -1,0 +1,112 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>实验 #{{ exp.experiment_id }} · {{ exp.name }}
+  <span class="badge {{ exp.status }}">{{ {'draft':'草稿','active':'进行中','closed':'已结束'}[exp.status] }}</span></h1>
+{% if exp.parent_id %}<p class="hint">由实验 #{{ exp.parent_id }} 复制而来。</p>{% endif %}
+
+{% if exp.status == 'draft' %}
+<form method="post" class="card">
+  <h2>本轮设置</h2>
+  <label for="nm">实验名称</label><input id="nm" name="name" value="{{ exp.name }}" maxlength="200" required>
+  <label for="cr">匹配判定标准（向所有测试者展示）</label>
+  <textarea id="cr" name="criteria" rows="5" placeholder="例如：本实验只核对年龄要求……">{{ exp.criteria }}</textarea>
+  <label for="n">每人题数 N（≥ 2 的偶数；一半使用 AI，一半不使用）</label>
+  <input id="n" type="number" name="n_trials" min="2" step="2" value="{{ exp.n_trials }}" required style="max-width:120px">
+  <label for="url">AI 网址（AI 题“打开 AgeLens”按钮打开的地址）</label>
+  <input id="url" type="url" name="ai_url" value="{{ exp.ai_url }}" required>
+  <label for="steps">AgeLens 操作步骤（AI 题向测试者展示；网站改版时请同步修改）</label>
+  <textarea id="steps" name="ai_steps" rows="6">{{ exp.ai_steps }}</textarea>
+  <h3>选择本轮使用的配对（已选 {{ sel|length }} / N = {{ exp.n_trials }}）</h3>
+  <div class="scroll">
+  <table>
+    <tr><th>选择</th><th>case_id</th><th>CV</th><th>广告</th><th>gold_match</th></tr>
+    {% for r in bank %}
+    <tr><td><input type="checkbox" name="case_ids" value="{{ r.case_id }}" {% if r.case_id in selected_ids %}checked{% endif %} aria-label="选择 {{ r.case_id }}"></td>
+      <td>{{ r.case_id }}</td><td>{{ r.cv_id }} · {{ r.cv_title }}</td><td>{{ r.ad_id }} · {{ r.ad_title }}</td><td class="num">{{ r.gold_match }}</td></tr>
+    {% else %}<tr><td colspan="5" class="hint">题库为空，请先 <a href="{{ url_for('admin_cases') }}">建立配对</a>。</td></tr>{% endfor %}
+  </table>
+  </div>
+  <button class="btn primary" name="action" value="save" type="submit">保存设置和选择</button>
+  <button class="btn" name="action" value="draw" type="submit" formnovalidate>让系统随机抽取 N 道（覆盖当前选择，需确认后保存/开始）</button>
+</form>
+
+<form method="post" class="card">
+  <h2>开始正式实验</h2>
+  {% if problems %}
+  <ul class="problems">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+  <p class="hint">以上问题解决前不能开始。</p>
+  {% else %}
+  <p>检查通过：{{ sel|length }} 道配对，每人 {{ exp.n_trials // 2 }} 道使用 AI、{{ exp.n_trials // 2 }} 道不使用 AI。</p>
+  {% endif %}
+  <label for="seed">随机种子（可选；留空自动生成。保存后可用于复现分配）</label>
+  <input id="seed" name="seed" maxlength="64" style="max-width:260px">
+  <label class="chk"><input type="checkbox" name="confirm" value="1"> 我确认：开始后本轮材料、配对、标准答案和设置全部冻结，修改只能复制为新版本。</label>
+  <button class="btn primary" name="action" value="start" type="submit" {% if problems %}disabled{% endif %}>开始正式实验</button>
+  <button class="btn danger" name="action" value="delete_draft" type="submit" onclick="return confirm('删除这个草稿实验？')">删除草稿</button>
+</form>
+
+{% else %}
+<section class="card">
+  <h2>冻结的设置</h2>
+  <p>题库版本 <code>{{ exp.dataset_version }}</code> · 随机种子 <code>{{ exp.random_seed }}</code> · N = {{ exp.n_trials }} · 开始于 {{ exp.started_at }}{% if exp.closed_at %} · 结束于 {{ exp.closed_at }}{% endif %}</p>
+  <p>AI 网址：{{ exp.ai_url }}</p>
+  {% if exp.ai_steps %}<div class="criteria">{{ exp.ai_steps }}</div>{% endif %}
+  <div class="criteria">{{ exp.criteria }}</div>
+  <details><summary>本轮 {{ sel|length }} 道配对（含标准答案，仅管理员可见）</summary>
+    <table><tr><th>#</th><th>case_id</th><th>cv_id</th><th>ad_id</th><th>gold_match</th></tr>
+    {% for r in sel %}<tr><td>{{ r.position }}</td><td>{{ r.case_id }}</td><td>{{ r.cv_id }}</td><td>{{ r.ad_id }}</td><td>{{ r.gold_match }}</td></tr>{% endfor %}
+    </table></details>
+  <form method="post">
+    {% if exp.status == 'active' %}
+    <button class="btn danger" name="action" value="close" type="submit" onclick="return confirm('结束实验后测试者不能再加入或继续。确定？')">结束实验</button>
+    {% endif %}
+    <button class="btn" name="action" value="new_version" type="submit">复制为新版本（草稿）</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>导出（UTF-8 BOM CSV）</h2>
+  <a class="btn primary" href="{{ url_for('admin_export', eid=exp.experiment_id, what='trials_long') }}">主表（每人每题一行）</a>
+  <a class="btn" href="{{ url_for('admin_export', eid=exp.experiment_id, what='events') }}">事件日志</a>
+  <a class="btn" href="{{ url_for('admin_export', eid=exp.experiment_id, what='summary') }}">描述统计汇总</a>
+  <a class="btn" href="{{ url_for('admin_export', eid=exp.experiment_id, what='dictionary') }}">字段说明</a>
+</section>
+
+<section class="card">
+  <h2>按条件汇总（描述统计，不做显著性判断）</h2>
+  <table>
+    <tr><th>条件</th><th>已分配</th><th>已作答</th><th>未作答</th><th>其中报告问题</th><th>其中未开始</th><th>正确数</th><th>正确率（分母=已作答）</th><th>平均耗时 秒（分母）</th><th>计时异常</th></tr>
+    {% for s in summary %}
+    <tr><td>{{ '使用 AI (1)' if s.treatment else '不使用 AI (0)' }}</td><td class="num">{{ s.n_assigned }}</td><td class="num">{{ s.n_answered }}</td>
+      <td class="num">{{ s.n_unanswered }}</td><td class="num">{{ s.n_issue_reported }}</td><td class="num">{{ s.n_not_started }}</td>
+      <td class="num">{{ s.n_correct }}</td><td class="num">{{ s.accuracy if s.accuracy is not none else '—' }}（{{ s.accuracy_denominator }}）</td>
+      <td class="num">{{ s.mean_time_seconds if s.mean_time_seconds is not none else '—' }}（{{ s.time_denominator }}）</td><td class="num">{{ s.n_timing_flag }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section class="card">
+  <h2>测试进度（{{ people|length }} 人）</h2>
+  <table>
+    <tr><th>编号</th><th>姓名</th><th>区组 / 表</th><th>已作答</th><th>报告问题</th><th>计时异常</th><th>开始</th><th>完成</th></tr>
+    {% for p in people %}
+    <tr><td>{{ plabel(p.participant_id) }}</td><td>{{ p.name }}</td>
+      <td>{% if p.assignment_block %}{{ p.assignment_block }} / {{ p.block_table }}{% else %}<span class="hint">未开始</span>{% endif %}</td>
+      <td class="num">{{ p.n_done }} / {{ p.n_total }}</td><td class="num">{{ p.n_issue }}</td><td class="num">{{ p.n_flag }}</td>
+      <td>{{ p.assigned_at or '' }}</td><td>{{ p.finished_at or '' }}</td></tr>
+    {% else %}<tr><td colspan="8" class="hint">还没有测试者。</td></tr>{% endfor %}
+  </table>
+</section>
+
+<section class="card">
+  <h2>异常与未完成（{{ issues|length }}）</h2>
+  <table>
+    <tr><th>测试者</th><th>第几题</th><th>case_id</th><th>条件</th><th>状态</th><th>计时标记</th><th>说明</th></tr>
+    {% for r in issues %}
+    <tr><td>{{ r.participant_label }}</td><td class="num">{{ r.trial_order }}</td><td>{{ r.case_id }}</td><td>{{ r.treatment }}</td>
+      <td>{{ status_text.get(r.status, r.status) }}</td><td>{{ r.timing_flag }}</td><td>{{ r.issue_note or '' }}</td></tr>
+    {% else %}<tr><td colspan="7" class="hint">没有。</td></tr>{% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}

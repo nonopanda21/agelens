@@ -1,0 +1,16 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>{{ name }} {{ mid }}</h1>
+<p><a href="{{ url_for('admin_materials', kind=kind) }}">← 返回列表</a></p>
+{% if frozen %}<p class="flash error">该条目已被开始的正式实验使用，已冻结，不能修改或删除。要修改请用新编号导入新版本。</p>{% endif %}
+<p class="hint">被以下配对使用：{% for u in used %}<a href="{{ url_for('admin_case', cid=u.case_id) }}">{{ u.case_id }}</a> {% else %}无{% endfor %}</p>
+<form method="post" class="card">
+  <label for="t">标题</label><input id="t" name="title" value="{{ row.title }}" maxlength="200" {% if frozen %}disabled{% endif %}>
+  <label for="x">正文（检查并修正提取的文字；字数 {{ row.text|length }}）</label>
+  <textarea id="x" name="text" rows="22" {% if frozen %}disabled{% endif %}>{{ row.text }}</textarea>
+  {% if not frozen %}
+  <button class="btn primary" name="action" value="save" type="submit">保存修改</button>
+  <button class="btn danger" name="action" value="delete" type="submit" onclick="return confirm('确定删除 {{ mid }}？')">删除</button>
+  {% endif %}
+</form>
+{% endblock %}

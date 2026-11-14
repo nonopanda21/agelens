@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>实验说明</h1>
+<p class="pid">你的编号：<strong>{{ plabel(p.participant_id) }}</strong>（请记下，用于中断后继续）</p>
+<section class="card">
+  <h2>你要做什么</h2>
+  <p>每道题会同时显示一份 <strong>CV</strong>（左侧）和一条 <strong>招聘广告</strong>（右侧）。请判断这份 CV 是否符合这条广告的要求，然后点击
+  <span class="tag yes">Yes / 匹配</span> 或 <span class="tag no">No / 不匹配</span>。</p>
+  <p>共 <strong>{{ exp.n_trials }}</strong> 道题，其中一半要求<strong>使用 AI</strong>，一半要求<strong>不使用 AI</strong>，由系统随机安排，每道题顶部会写明本题条件。答案提交后不能修改。题与题之间可以休息，休息时间不计入用时。没有答题时限，但请认真、尽快作答。</p>
+</section>
+<section class="card">
+  <h2>匹配判定标准</h2>
+  <div class="criteria">{{ exp.criteria }}</div>
+</section>
+<section class="card">
+  <h2>两种条件的操作要求</h2>
+  <h3>不使用 AI 的题</h3>
+  <p>只阅读 CV 和广告，独立判断。不要使用 AgeLens、搜索引擎、翻译或其他任何工具。</p>
+  <h3>使用 AI 的题</h3>
+  <ol>
+    <li>点击“复制本题全部材料”（或分别复制 CV 和广告）。</li>
+    <li>点击“打开 AgeLens”，在 AgeLens 中粘贴本题材料、运行分析、阅读结果。</li>
+    <li>回到本页面，<strong>按照 AgeLens 给出的判断</strong>选择 Yes 或 No。请完整提交本题材料，不自行修改条件，不另行作出独立判断。</li>
+    <li>如果 AgeLens 没有给出明确的匹配或不匹配判断，请点击“AI 未给出明确判断”，不要自己推断后当成 AI 的答案。</li>
+  </ol>
+  {% if exp.ai_steps %}<h3>在 AgeLens 中的具体操作</h3><div class="criteria">{{ exp.ai_steps }}</div>{% endif %}
+  <p class="hint">计时从材料出现开始，到你点击 Yes 或 No 为止；切换到 AgeLens 窗口时计时继续。</p>
+  <p>可以现在先打开 AgeLens 窗口并把它放在屏幕一侧，正式题目开始后再使用：</p>
+  <button type="button" class="btn" id="prep-open" data-url="{{ exp.ai_url }}" data-log="{{ url_for('prep_open', token=p.token) }}">提前打开 AgeLens 窗口</button>
+  <span id="prep-msg" class="msg" role="status"></span>
+</section>
+<form method="post" action="{{ url_for('begin', token=p.token) }}" class="card">
+  <label class="chk"><input type="checkbox" name="confirm" value="1" required> 我已阅读并理解以上说明</label>
+  <button class="btn primary" type="submit">开始测试</button>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='intro.js') }}"></script>{% endblock %}

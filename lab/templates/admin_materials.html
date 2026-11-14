@@ -1,0 +1,43 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>{{ name }}（{{ rows|length }}）</h1>
+<section class="card">
+  <h2>批量导入文件（TXT、文本型 PDF、DOCX）</h2>
+  <p class="hint">文件名（不含扩展名）作为编号和标题，导入后可修改标题。已存在的编号不会被覆盖。扫描件 PDF 提取不到文字时会提示失败，不会导入空白内容。</p>
+  <form method="post" action="{{ url_for('admin_import', kind=kind) }}" enctype="multipart/form-data">
+    <input type="hidden" name="mode" value="files">
+    <input type="file" name="files" multiple accept=".txt,.pdf,.docx" required>
+    <button class="btn primary" type="submit">导入文件</button>
+  </form>
+</section>
+<section class="card">
+  <h2>CSV 批量导入</h2>
+  <p class="hint">列名：<code>{{ idcol }}, title, text</code>（UTF-8 或 GBK）。模板见 <code>import_templates/</code> 文件夹。</p>
+  <form method="post" action="{{ url_for('admin_import', kind=kind) }}" enctype="multipart/form-data">
+    <input type="hidden" name="mode" value="csv">
+    <input type="file" name="csv" accept=".csv" required>
+    <button class="btn primary" type="submit">导入 CSV</button>
+  </form>
+</section>
+<section class="card">
+  <h2>直接粘贴文本</h2>
+  <form method="post" action="{{ url_for('admin_import', kind=kind) }}">
+    <input type="hidden" name="mode" value="paste">
+    <label for="mid">编号 {{ idcol }}</label><input id="mid" name="id" required maxlength="64" placeholder="例如 {{ 'CV001' if kind == 'cv' else 'AD001' }}">
+    <label for="mt">标题</label><input id="mt" name="title" maxlength="200">
+    <label for="mx">正文</label><textarea id="mx" name="text" rows="8" required></textarea>
+    <button class="btn primary" type="submit">保存</button>
+  </form>
+</section>
+<section class="card">
+  <h2>已导入</h2>
+  <table>
+    <tr><th>{{ idcol }}</th><th>标题</th><th>字数</th><th>来源</th><th>修改时间</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td><a href="{{ url_for('admin_material', kind=kind, mid=r.id) }}">{{ r.id }}</a></td><td>{{ r.title }}</td>
+      <td class="num">{{ r.n }}</td><td>{{ r.source or '' }}</td><td>{{ r.updated_at }}</td>
+      <td>{% if r.id in frozen %}<span class="badge frozen">已冻结</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="hint">暂无。</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

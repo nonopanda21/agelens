@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # Deliverables (SPEC2 section 13)
 
 Written 2026-10-24 by agent D3 from `DEVELOPMENT_LOG.md` and the files present on that date (every path below was checked with `ls`). Status labels, only these: **done and verified** (checked by running something, recorded in the log) / **implemented, unverified** / **planned** / **blocked/needs teacher**. "Verified" never means verified with real users, real ads or a real model: none of those exist yet.

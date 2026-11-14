@@ -24,7 +24,7 @@ Switching from open to invite-only later: Render → the service → **Environme
 - **It refuses to start** if `AGELENS_INVITES` is set but malformed, or a token is set but shorter than 16 characters.
 - **Headers:** responses carry `X-Robots-Tag: noindex`, HSTS, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`.
 - **Turned off:** the diagnostics endpoint.
-- **Study tools:** they stay in simulation mode. Formal mode is refused without `data/study/APPROVAL.json`, and no real participant data may be collected on the demo before teacher approval.
+- **Matching experiment `/lab/`:** demo only, with fictional materials. The free plan has no persistent disk, so its answers are erased at every restart. Formal runs use the local app in `lab/`. Its admin desk needs `AGELENS_LAB_ADMIN_PASSWORD`.
 - **Invite codes** (`backend/api_access.py`, `scripts/invite.py`):
 
 | Kind | For | Requests sent with it |
@@ -58,7 +58,7 @@ git init
 git config user.name  "<your name>"        # you set these; AgeLens tools never fill them in
 git config user.email "<your email>"
 git add -A
-git status                                   # check: no data/*.db, no data/reviewer_token, no data/study/study_token, no .venv
+git status                                   # check: no data/*.db, no data/reviewer_token, no data/lab_web.db, no .venv
 git commit -m "AgeLens course demo"
 ```
 - Create an **empty private repository** on github.com, for example `agelens-demo`, with no README.

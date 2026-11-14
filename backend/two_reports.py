@@ -5,7 +5,12 @@
 These are examples of what each tool writes, not study data."""
 import base64
 
-from . import brief, gloss, real_context, report_pdf, study_arms
+from . import brief, gloss, real_context, report_pdf
+
+CHECKLIST = ["Is the wording a fixed requirement or a preference?",
+             "Is there an exception, and who decides it?",
+             "What information or proof would the employer need from me?",
+             "Is the full age wording visible in the ad?"]
 
 _KIND = {"cap_with_exception": "an age limit with an exception", "hard_cap": "a fixed age limit", "range_or_min": "an age range or minimum",
          "preference": "an age preference", "ambiguous": "age wording the rules could not read as a limit", "none": "no age wording"}
@@ -61,7 +66,7 @@ def template_report(b):
         question = ('Hello, I am writing about this role. The ad says: "%s". Does %s apply to this role? '
                     "Please confirm whether the wording is a requirement or a preference, and what information you would need from me." % (w, what))
     return {"kind": "template", "title": "Fixed template report", "available": True, "written_by": "A fixed form filled in by rules. No AI. It does not use your background.",
-            "reading": reading, "stated": [], "related": [], "unclear": [], "checklist": list(study_arms.CHECKLIST), "question": question}
+            "reading": reading, "stated": [], "related": [], "unclear": [], "checklist": list(CHECKLIST), "question": question}
 
 
 def _about(b):

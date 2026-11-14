@@ -11,7 +11,7 @@ a new code is printed ONCE, so copy it then.
   python3 scripts/invite.py list
   python3 scripts/invite.py revoke inv_k3x9          # then paste the new value and redeploy: its sessions stop at once
   python3 scripts/invite.py env                      # prints the AGELENS_INVITES value to paste
-  python3 scripts/invite.py secrets                  # prints fresh random values for AGELENS_REVIEWER_TOKEN / _STUDY_TOKEN
+  python3 scripts/invite.py secrets                  # prints fresh random values for AGELENS_REVIEWER_TOKEN / AGELENS_LAB_ADMIN_PASSWORD
 """
 import argparse, datetime, hashlib, json, re, secrets, sys
 from pathlib import Path
@@ -50,7 +50,7 @@ def main():
     sub.add_parser("list"); r = sub.add_parser("revoke"); r.add_argument("id"); sub.add_parser("env"); sub.add_parser("secrets")
     a = ap.parse_args()
     if a.cmd == "secrets":
-        print("AGELENS_REVIEWER_TOKEN=" + secrets.token_urlsafe(24)); print("AGELENS_STUDY_TOKEN=" + secrets.token_urlsafe(24))
+        print("AGELENS_REVIEWER_TOKEN=" + secrets.token_urlsafe(24)); print("AGELENS_LAB_ADMIN_PASSWORD=" + secrets.token_urlsafe(18))
         print("(paste into the host's environment settings; do not commit them)"); return
     items = load(a.file)
     if a.cmd == "new":

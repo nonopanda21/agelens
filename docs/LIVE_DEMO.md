@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # Live demo runbook (midterm rubric: "Live demonstration", 5 points)
 The rubric asks for a live product that survives at least one adversarial input from the discussant team. Not a video.
 

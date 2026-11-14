@@ -39,7 +39,7 @@ made = api("/api/requests", {"question": "The ad says under 35 with exceptions. 
            {"X-Idempotency-Key": "nocjk-" + ads[0]["id"] + str(os.getpid())})
 ROUTES = [("home", "#/"), ("why", "#/why"), ("findings", "#/findings"), ("seeker", "#/seeker"), ("evidence", "#/evidence/" + ads[0]["id"]),
           ("requests", "#/requests"), ("request", "#/requests/" + made["code"]), ("reviewer", "#/reviewer"),
-          ("reviewer_req", "#/reviewer/" + made["code"]), ("study", "#/study"), ("score", "#/study/score"),
+          ("reviewer_req", "#/reviewer/" + made["code"]),
           ("about", "#/about"), ("access", "#/access"), ("pro", "#/pro"), ("notfound", "#/no-such-page")]
 res, errs = {}, []
 

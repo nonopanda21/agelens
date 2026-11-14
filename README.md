@@ -69,22 +69,22 @@ python3 scripts/pro_code.py new --label "Local test" --credits 3 --expires 2026-
 
 - **Invite-only access:** set `AGELENS_INVITES`.
 - **Pro codes:** set `AGELENS_PRO_CODES`.
-- **Reviewer and study desks:** set `AGELENS_REVIEWER_TOKEN` / `AGELENS_STUDY_TOKEN`.
+- **Reviewer desk:** set `AGELENS_REVIEWER_TOKEN`. **Experiment demo admin (`/lab/`):** set `AGELENS_LAB_ADMIN_PASSWORD`.
 
 Steps and free-plan limits are in [`docs/DEPLOY.md`](docs/DEPLOY.md). Before pushing, run `bash scripts/check_before_push.sh`. It rehearses the Render build locally and runs the key tests.
 
 ## How we will evaluate it
 
-The team's plan (2026-11-05, draft for teacher approval): a **randomized test**. Half the testers answer alone, half can open AgeLens, on the same job ads and fictional CVs. The claim is better accuracy and less time on these reading tasks, nothing about hiring.
+The team's plan (2026-11-13, draft for teacher approval): a **within-person randomized experiment**. Every tester judges the same CV and job ad pairs, half with AgeLens and half alone, assigned at random in complementary pairs of testers. The claim is about accuracy and time on these judgements, nothing about hiring.
 
-- **Design:** server-side 1:1 randomization, 32 ad and CV pairs (16 explicit or neutral, 16 indirect), answers frozen in advance. An AI model also answers alone, for comparison with the control group.
-- **Status:** the test runs at `#/study` as a rehearsal with fictional cases, and has only run with scripted testers. **No approval, no frozen test set, no participants, no results.** The server refuses formal mode until these exist.
+- **Where it runs:** formal runs use the local app in [`lab/`](lab/README.md) (Chinese, Windows, SQLite on the experiment computer). This site serves the same app at `/lab/` as a **demo only**: fictional materials, and the free host loses its data on restart.
+- **Status:** **no approval, no threshold or N yet, no participants, no results.** AgeLens does not state "match" or "no match", so the team must still decide what answering "following the AI" means.
 
-Full plan and power analysis: [`docs/EVAL_PLAN.md`](docs/EVAL_PLAN.md).
+Full plan: [`docs/EVAL_PLAN.md`](docs/EVAL_PLAN.md). The earlier parallel test is archived in `docs/EVAL_PLAN_v3_parallel_rct.md`.
 
 ## How it is built
 
-- **Backend:** Python standard-library HTTP server and SQLite. The only dependencies are `pypdf` and `python-docx`, for CV reading and the Word report.
+- **Backend:** Python standard-library HTTP server and SQLite. Dependencies: `pypdf` and `python-docx` (CV reading, Word report), and `Flask` only for the experiment app in `lab/`, mounted at `/lab/` (`backend/lab_mount.py`).
 - **Frontend:** plain JavaScript with no framework and no build. Three.js (vendored) draws the 3D map.
 - **Age-wording rules:** fixed, versioned rules (`age-rules-2.1.0`) in `backend/ageparse.py`.
 - **AI model:** an adapter for one is prepared, but none is connected, so answers are labelled "Template demo".

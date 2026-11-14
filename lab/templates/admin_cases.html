@@ -1,0 +1,40 @@
+{% extends "admin_base.html" %}
+{% block content %}
+<h1>测试题（CV–广告配对）（{{ rows|length }}）</h1>
+<section class="card">
+  <h2>新建一道题</h2>
+  <form method="post">
+    <input type="hidden" name="mode" value="single">
+    <div class="row">
+      <div><label for="cid">配对编号 case_id</label><input id="cid" name="case_id" placeholder="{{ next_id }}（留空自动生成）" maxlength="64"></div>
+      <div><label for="cv">CV</label><select id="cv" name="cv_id" required><option value="">选择 CV</option>{% for v in cvs %}<option value="{{ v.cv_id }}">{{ v.cv_id }} · {{ v.title }}</option>{% endfor %}</select></div>
+      <div><label for="ad">招聘广告</label><select id="ad" name="ad_id" required><option value="">选择广告</option>{% for a in ads %}<option value="{{ a.ad_id }}">{{ a.ad_id }} · {{ a.title }}</option>{% endfor %}</select></div>
+    </div>
+    <label>标准答案 gold_match（必须人工选择）</label>
+    <label class="chk"><input type="radio" name="gold_match" value="1" required> 1 = 匹配</label>
+    <label class="chk"><input type="radio" name="gold_match" value="0"> 0 = 不匹配</label>
+    <label for="gr">标准答案理由（仅管理员可见）</label><textarea id="gr" name="gold_reason" rows="2"></textarea>
+    <button class="btn primary" type="submit">建立配对</button>
+  </form>
+</section>
+<section class="card">
+  <h2>CSV 批量导入配对</h2>
+  <p class="hint">列名：<code>case_id, cv_id, ad_id, gold_match, gold_reason</code>。会检查 CV 和广告是否存在、gold_match 是否只为 0 或 1、编号和组合是否重复。</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="mode" value="csv">
+    <input type="file" name="csv" accept=".csv" required>
+    <button class="btn primary" type="submit">导入 CSV</button>
+  </form>
+</section>
+<section class="card">
+  <table>
+    <tr><th>case_id</th><th>CV</th><th>广告</th><th>gold_match</th><th>理由</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td><a href="{{ url_for('admin_case', cid=r.case_id) }}">{{ r.case_id }}</a></td>
+      <td>{{ r.cv_id }} · {{ r.cv_title }}</td><td>{{ r.ad_id }} · {{ r.ad_title }}</td>
+      <td class="num">{{ r.gold_match }}（{{ '匹配' if r.gold_match else '不匹配' }}）</td><td>{{ r.gold_reason or '' }}</td>
+      <td>{% if r.case_id in frozen %}<span class="badge frozen">已冻结</span>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6" class="hint">暂无。</td></tr>{% endfor %}
+  </table>
+</section>
+{% endblock %}

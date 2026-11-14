@@ -277,24 +277,6 @@ class PastedAndQuickCheck(unittest.TestCase):
 
 
 class StudyAndCases(unittest.TestCase):
-    def test_study_tasks_and_aid(self):
-        from backend import api_study, study_arms
-        doc = json.loads((ROOT / "data" / "study" / "tasks.json").read_text(encoding="utf-8"))
-        for t in doc["tasks"]:
-            for k in ("ad_text_en", "job_title_en"):
-                self.assertTrue(t[k]); self.assertFalse(CJK.search(t[k]), k)
-            self.assertFalse(CJK.search(t["facts"]["quote_en"]))
-            self.assertFalse(CJK.search(json.dumps(t["profile"], ensure_ascii=False)))
-            self.assertTrue(CJK.search(t["ad_text"]))            # the rules still read the Chinese ad
-            self.assertIn("ad_text_en", api_study.task_payload(t))
-            aid = study_arms.agelens_aid(t)
-            self.assertFalse(aid["failed"], aid)
-            self.assertIn("What does the ad explicitly say?", aid["text"])
-            self.assertFalse(CJK.search(aid["text"]), (t["id"], CJK.findall(aid["text"])[:8]))
-            self.assertFalse(CJK.search(study_arms.SimulatedProvider().draft(t)))
-        for c in doc["calibration"]:
-            self.assertFalse(CJK.search(c["answer"]), c["id"])
-
     def test_cases_have_english(self):
         c = json.loads((ROOT / "data" / "sim" / "cases.json").read_text(encoding="utf-8"))
         for x in c["seekers"]:

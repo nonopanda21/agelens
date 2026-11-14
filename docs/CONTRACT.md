@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # AgeLens build contract (shared by all agents)
 
 Project root: `/home/mssep_delta/agelens`. Python: `.venv/bin/python` (3.12; deps: pypdf, python-docx only — stdlib otherwise).

@@ -46,7 +46,7 @@ PORT = free_port()
 BASE = f"http://127.0.0.1:{PORT}"
 env = dict(os.environ, AGELENS_DB=os.path.join(tmp, "public.db"), PORT=str(PORT),
            AGELENS_INVITES=subprocess.run([PY, "scripts/invite.py", "--file", inv, "env"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip(),
-           AGELENS_REVIEWER_TOKEN=secrets.token_urlsafe(24), AGELENS_STUDY_TOKEN=secrets.token_urlsafe(24))
+           AGELENS_REVIEWER_TOKEN=secrets.token_urlsafe(24), AGELENS_LAB_ADMIN_PASSWORD=secrets.token_urlsafe(24))
 srv = subprocess.Popen([PY, "app.py", "--public", "--host", "127.0.0.1"], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 EXPECTED = ("401", "Failed to load resource")
 try:
@@ -80,7 +80,7 @@ try:
             tag = f"@{w}"
             mk = lambda: b.new_context(viewport={"width": w, "height": 900})
             ctx = mk(); ctx.add_init_script("sessionStorage.setItem('al_splash_seen','1')"); pg = page(ctx)
-            for route in ("#/", "#/findings", "#/requests", "#/reviewer", "#/study"):
+            for route in ("#/", "#/findings", "#/requests", "#/reviewer", "#/about"):
                 pg.goto(BASE + "/" + route); pg.wait_for_selector(".inv-form")
             check(f"{tag}: every route shows the invite page first", pg.locator(".inv-form").count() == 1)
             check(f"{tag}: no identity chip and no Reviewer link before entering", pg.evaluate("document.querySelector('.nav-access').hidden && document.querySelector('.nav-reviewer').hidden"))

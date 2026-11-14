@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}管理 · AgeLens 实验{% endblock %}
+{% block topright %}
+<nav class="admin">
+  <a href="{{ url_for('admin_home') }}">总览</a>
+  <a href="{{ url_for('admin_materials', kind='cv') }}">CV</a>
+  <a href="{{ url_for('admin_materials', kind='ad') }}">招聘广告</a>
+  <a href="{{ url_for('admin_cases') }}">测试题（配对）</a>
+  <a href="{{ url_for('admin_password') }}">修改密码</a>
+  <form method="post" action="{{ url_for('admin_logout') }}" style="display:inline"><button class="link" type="submit">退出</button></form>
+</nav>
+{% endblock %}

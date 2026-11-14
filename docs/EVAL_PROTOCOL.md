@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # AgeLens evaluation protocol
 
 > **SUPERSEDED 2026-10-29 by `docs/EVAL_PLAN.md`** (2026-10-27: first by the rules-vs-ad crossover) (within-participant crossover, ad only vs AgeLens evidence check, no model needed). This file describes the legacy parallel model-vs-template design (`parallel-llm-v0`), which is still selectable in code but is not the planned study.

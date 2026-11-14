@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card center ready">
+  <p class="pid">{{ plabel(p.participant_id) }}</p>
+  {% if first %}<h1>准备开始第 1 / {{ n }} 题</h1>{% else %}<h1>已保存。下一题：第 {{ t.trial_order }} / {{ n }} 题</h1>{% endif %}
+  <p>准备好后点击下面的按钮，材料出现时开始计时。现在可以休息，休息时间不计入用时。</p>
+  <form method="get" action="{{ url_for('trial', token=p.token) }}">
+    <button class="btn primary big" type="submit" id="go">开始第 {{ t.trial_order }} 题</button>
+  </form>
+</section>
+{% endblock %}

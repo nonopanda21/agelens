@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>管理员入口未开放</h1>
+<section class="card">
+  <p>网站版的管理员密码只能由服务器环境变量 <code>AGELENS_LAB_ADMIN_PASSWORD</code>（至少 8 位）设置。当前没有设置，所以管理页面关闭。</p>
+  <p class="hint">正式实验请使用本地 App（仓库的 <code>lab/</code> 文件夹，见其中的 README）。</p>
+</section>
+{% endblock %}

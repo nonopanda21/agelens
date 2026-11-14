@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>管理员登录</h1>
+<form method="post" class="card">
+  <label for="pw">管理员密码</label><input id="pw" type="password" name="password" required autofocus>
+  <button class="btn primary" type="submit">登录</button>
+  {% if demo_password %}<p class="hint">演示模式的管理员密码：{{ demo_password }}</p>{% endif %}
+</form>
+<p><a href="{{ url_for('index') }}">返回测试者首页</a></p>
+{% endblock %}

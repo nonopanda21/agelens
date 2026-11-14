@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # Export schema (export-v1) — anonymous
 
 Endpoint: `GET /api/study/export?scope=simulated|formal&format=json|csv&level=task|participant` (needs the local study token; demo-grade).

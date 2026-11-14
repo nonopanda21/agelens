@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 > **SUPERSEDED 2026-10-29 by `docs/EVAL_PLAN.md` (contextual AI assistance versus fixed templates, identical evidence). Kept for the record; the code keeps this design selectable as `crossover-rules-v1`.**
 
 # AgeLens evaluation plan (crossover-rules-v1)

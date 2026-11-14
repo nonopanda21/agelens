@@ -14,7 +14,7 @@ cd ~/agelens
 ## Access
 - **Seekers** need nothing. Each request gets a private key kept in the submitting browser.
 - **Reviewer token** (demo-grade shared secret): `data/reviewer_token`, created at server start, or the env var `AGELENS_REVIEWER_TOKEN`. On a public host, the token comes only from the environment; if unset, the reviewer desk is closed.
-- **Study / rater token:** `data/study/study_token`, or the env var `AGELENS_STUDY_TOKEN`. On a public host the same rule applies.
+- **Experiment demo admin (`/lab/admin`):** only the env var `AGELENS_LAB_ADMIN_PASSWORD` (8+ characters). Unset, that desk is closed. The formal local app sets its own password on first run.
 - **Invite codes** (optional, public host): `scripts/invite.py` → `AGELENS_INVITES`.
 - **Pro codes:** `scripts/pro_code.py` → `data/pro_codes.local.json` locally, or `AGELENS_PRO_CODES` on a host. See `docs/PRO.md`.
 
@@ -93,8 +93,8 @@ cp data/agelens.db /tmp/copy.db && AGELENS_DB=/tmp/copy.db .venv/bin/python app.
 - **Full report `#/pro`** (Pro): free vs Pro, the Pro code and the wallet.
 - **Invite code `#/access`:** used only when the host sets invite codes.
 - **Reviewer `#/reviewer`:** the queue; ask for information, draft, publish, close. It needs the token or a reviewer invite code.
-- **Randomized test `#/study`** and **desk `#/study/admin`** (`backend/rct.py`, `backend/api_rct.py`, `frontend/pages/rct.js`), the current evaluation.
-- **Retired study tools `#/study/crossover`** (participants) and **Scoring `#/study/score`** (raters and operator): the crossover study (`docs/EVAL_PLAN.md`, design `crossover-ai-v1`; older designs via `AGELENS_STUDY_DESIGN=crossover-rules-v1`). Simulation mode only; formal mode is refused without `data/study/APPROVAL.json` AND a connected AI model.
+- **Matching experiment `/lab/`** (Chinese; not part of the hash-routed SPA): the Flask app in `lab/`, served by `backend/lab_mount.py`. Demo only on the site; formal runs use `lab/` as a local app. Old `#/study` links go to `/lab/`. Tests: `tests/test_lab_mount.py`, `lab/tests/`.
+- The earlier in-site study tools (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) were removed on 2026-11-13; their plans are archived in `docs/EVAL_PLAN_v*.md`.
 - **Method and sources `#/about`.**
 
 ## Automation
@@ -111,7 +111,8 @@ cp data/agelens.db /tmp/copy.db && AGELENS_DB=/tmp/copy.db .venv/bin/python app.
 | `docs/MOTIVATION.md` | the motivation section with page-referenced citations |
 | `docs/DEPLOY.md`, `render.yaml` | public deployment on Render: open or invite-only, free-plan limits |
 | `docs/PRO.md` | Pro stage 1: free vs Pro, codes and credits, the Word report |
-| `docs/EVAL_PLAN.md` | **current evaluation plan**: randomized test, AgeLens vs no tool |
+| `docs/EVAL_PLAN.md`, `lab/README.md` | **current evaluation plan**: within-person matching experiment; the experiment app and its acceptance results |
+| `docs/EVAL_PLAN_v3_parallel_rct.md` | superseded plan (2026-11-05): parallel randomized test, AgeLens vs no tool |
 | `docs/EVAL_PLAN_v2_crossover_ai.md` | earlier plan (2026-10-29): contextual AI vs fixed template, identical evidence; outcomes, power, SIMULATED dry run. Old plan: `docs/EVAL_PLAN_v1_rules_vs_ad.md` |
 | `docs/EVAL_PROTOCOL.md`, `docs/PREREGISTRATION_DRAFT.md`, `data/study/` | legacy parallel protocol (superseded), scoring template, power analyses, dry-run exports |
 | `docs/DELIVERABLES.md`, `docs/COURSE_CHECKLIST.md`, `docs/PENDING_TEACHER.md` | course deliverables, requirement cross-reference, items awaiting the teacher |

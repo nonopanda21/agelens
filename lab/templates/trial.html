@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}第 {{ t.trial_order }} / {{ exp.n_trials }} 题{% endblock %}
+{% block bodyclass %}trial-body{% endblock %}
+{% block mainclass %}trial{% endblock %}
+{% block topright %}<span class="pid">{{ plabel(p.participant_id) }}</span>{% endblock %}
+{% block content %}
+<div class="trial-head">
+  <span class="progress">第 {{ t.trial_order }} / {{ exp.n_trials }} 题</span>
+  {% if t.treatment %}
+  <span class="cond ai">本题条件：使用 AI（AgeLens）</span>
+  {% else %}
+  <span class="cond noai">本题条件：不使用 AI</span>
+  {% endif %}
+</div>
+{% if t.treatment %}
+<div class="instr ai">本题请按照 AgeLens 给出的判断选择 Yes 或 No。请完整提交本题材料，不自行修改条件，不另行作出独立判断。</div>
+<div class="ai-tools">
+  <button type="button" class="btn" data-copy="cv">复制 CV</button>
+  <button type="button" class="btn" data-copy="ad">复制广告</button>
+  <button type="button" class="btn" data-copy="all">复制本题全部材料</button>
+  <button type="button" class="btn ai-open" id="open-ai">打开 AgeLens ↗</button>
+  <span id="copy-msg" class="msg" role="status" aria-live="polite"></span>
+</div>
+{% if exp.ai_steps %}<details class="steps"><summary>AgeLens 操作步骤</summary><div class="criteria">{{ exp.ai_steps }}</div></details>{% endif %}
+{% else %}
+<div class="instr noai">本题请独立判断：只阅读 CV 和广告，不使用 AgeLens 或其他任何工具。</div>
+{% endif %}
+<div class="panes">
+  <section class="pane" aria-labelledby="cv-h">
+    <h2 id="cv-h">CV</h2>
+    <div class="doc" id="cv-text" tabindex="0">{{ mat.cv_text }}</div>
+  </section>
+  <section class="pane" aria-labelledby="ad-h">
+    <h2 id="ad-h">招聘广告</h2>
+    <div class="doc" id="ad-text" tabindex="0">{{ mat.ad_text }}</div>
+  </section>
+</div>
+<div class="answer-bar">
+  {% if t.treatment %}
+  <button type="button" class="btn answer yes" data-q="1">Yes / 匹配<small>按照 AI 结果提交</small></button>
+  <button type="button" class="btn answer no" data-q="0">No / 不匹配<small>按照 AI 结果提交</small></button>
+  <button type="button" class="btn quiet" id="ai-ambiguous">AI 未给出明确判断</button>
+  {% else %}
+  <button type="button" class="btn answer yes" data-q="1">Yes / 匹配</button>
+  <button type="button" class="btn answer no" data-q="0">No / 不匹配</button>
+  {% endif %}
+  <button type="button" class="link" id="report">报告问题</button>
+  <span id="save-msg" class="msg" role="status" aria-live="polite"></span>
+</div>
+<dialog id="issue-dlg" aria-labelledby="issue-h">
+  <form method="dialog" id="issue-form">
+    <h2 id="issue-h">报告问题</h2>
+    <p class="hint">报告后本题不再作答，直接进入下一题。已用时间会被保存。</p>
+    {% for k, v in issue_types.items() %}
+    <label class="chk"><input type="radio" name="issue" value="{{ k }}" {% if loop.first %}required{% endif %}> {{ v }}</label>
+    {% endfor %}
+    <label for="issue-note">补充说明（可选）</label>
+    <textarea id="issue-note" maxlength="1000" rows="3"></textarea>
+    <div class="row">
+      <button type="submit" class="btn primary" value="send">提交报告</button>
+      <button type="button" class="btn" id="issue-cancel">取消，继续答题</button>
+    </div>
+  </form>
+</dialog>
+<script id="trial-data" type="application/json">{{ data|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='trial.js') }}"></script>{% endblock %}

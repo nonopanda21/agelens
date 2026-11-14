@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # AgeLens evaluation plan (crossover-ai-v1)
 
 > **STATUS: DRAFT for teacher approval. Decided by the team on 2026-10-29. Not filed, not approved. No model is switched on by default. No participant is recruited. There are no results.** The only data are SIMULATED dry runs of the tools (section 11 and `data/study/dryrun_2026-11-03_luna/`). They had no participants and do not show whether AI help works.

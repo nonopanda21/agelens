@@ -1,3 +1,5 @@
+> **2026-11-13:** the in-site study pages (`#/study`, `#/study/admin`, `#/study/crossover`, `#/study/score`) and their code were removed. The current plan is `docs/EVAL_PLAN.md` (experiment app in `lab/`). References below to those pages describe the earlier designs.
+
 # Items needing teacher confirmation or approval
 
 Nothing here has been asked or answered yet; no approval is claimed anywhere in the repo. First written 2026-10-23 (agent D2); updated 2026-10-24 (agent D3) from `DEVELOPMENT_LOG.md`. Numbering is kept stable; new items are appended. Tags: **[still blocked]**, **[more urgent]** (now on the critical path because the work it waits for is built), **[partly unblocked]** (work continued on a safe interim basis), **[new]**.

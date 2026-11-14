@@ -172,7 +172,7 @@
   const routes = [
     [/^\/?$/, 'home'], [/^\/why$/, 'why'], [/^\/findings$/, 'findings'], [/^\/seeker$/, 'seeker'],
     [/^\/evidence\/([\w-]+)$/, 'evidence'], [/^\/requests(?:\/([\w-]+))?$/, 'requests'], [/^\/reviewer(?:\/([\w-]+))?$/, 'reviewer'],
-    [/^\/study\/score$/, 'score'], [/^\/study\/crossover$/, 'study'], [/^\/study\/admin$/, 'rctAdmin'], [/^\/study$/, 'rct'], [/^\/about$/, 'about'], [/^\/status$/, 'status'], [/^\/access$/, 'access'], [/^\/pro$/, 'pro'],
+    [/^\/about$/, 'about'], [/^\/status$/, 'status'], [/^\/access$/, 'access'], [/^\/pro$/, 'pro'],
   ];
   /** Small line icon for centred states (empty / sign-in / not found). Static SVG markup, no user text. */
   const ICONS = {
@@ -201,6 +201,9 @@
       setRoute('access', 'access', 'Invite code'); main.replaceChildren(); window.scrollTo(0, 0);
       AgeLens.pages.access.gate(main, () => render()); main.focus({ preventScroll: true }); return;
     }
+    if (/^\/study(\/|\?|$)/.test(path)) {  // the old in-site test was replaced by the matching experiment at /lab/
+      location.replace('/lab/'); return;
+    }
     if (/^\/explore(\?|$)/.test(path)) {  // the Explore page was removed: old links land on the Overview's data map
       AgeLens.home.pendingScroll = 'data'; location.replace('#/'); return;
     }
@@ -208,7 +211,7 @@
       const m = path.split('?')[0].match(rx);
       if (!m) continue;
       const page = AgeLens.pages[name];
-      setRoute(name, name === 'evidence' ? 'seeker' : name === 'score' || name === 'rct' || name === 'rctAdmin' ? 'study' : name, page && page.title, page && page.layout);
+      setRoute(name, name === 'evidence' ? 'seeker' : name, page && page.title, page && page.layout);
       main.replaceChildren(); window.scrollTo(0, 0);
       try { await page.render(main, { id: m[1], query: new URLSearchParams(path.split('?')[1] || '') }); }
       catch (e) { main.replaceChildren(AgeLens.h('div.wrap.section', {}, AgeLens.h('div.notice.error', { role: 'alert' }, 'This page could not load: ' + e.message + ' Reload the page to try again.'))); }
