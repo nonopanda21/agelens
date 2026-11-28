@@ -1,6 +1,6 @@
 """Serves the matching experiment (lab/, a small Flask app) under /lab/ on the AgeLens server.
 
-The site version is for demonstration and rehearsal only: it uses its own database (data/lab_web.db),
+The site version is for demonstration and rehearsal only: it uses its own database (data/lab_web_bank.db),
 fictional demo materials, and on a host without a persistent disk everything is lost at restart.
 Formal runs use the same code as a local app on the experiment computer (lab/README.md).
 The admin desk opens only when AGELENS_LAB_ADMIN_PASSWORD (8+ characters) is set in the server environment.
@@ -29,11 +29,12 @@ def get_app():
             d = str(_lab_dir())
             if d not in sys.path:
                 sys.path.append(d)   # appended, so lab modules never shadow the site's own
-            import demo_data
+            import bank_loader
             import lab_app
             # next to the site's own database (data/ by default; a temp dir in tests)
-            path = os.environ.get("AGELENS_LAB_DB") or str(db.DB_PATH.parent / "lab_web.db")
-            demo_data.ensure(path, ai_url="/#/seeker", start=True)
+            path = os.environ.get("AGELENS_LAB_DB") or str(db.DB_PATH.parent / "lab_web_bank.db")
+            # the 100-question bank, with the experiment already started so visitors can answer at once
+            bank_loader.load(path, name="AgeLens 匹配实验（演示）", ai_url="/#/seeker", start=True, seed="web-demo")
             _app = lab_app.create_app(path, web=True)
         return _app
 

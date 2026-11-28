@@ -902,6 +902,9 @@ def main(argv=None):
     if args.demo:
         import demo_data
         demo_data.ensure(db_path)
+    if not args.demo:
+        import bank_loader
+        print(bank_loader.load(db_path))
     app = create_app(db_path, demo=args.demo)
     print(f"数据库：{db_path}")
     print(f"请在浏览器打开 http://{args.host}:{args.port}/   （管理员入口 /admin）")
