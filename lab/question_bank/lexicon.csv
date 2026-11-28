@@ -1,0 +1,18 @@
+category,term,used_in,source_level,source
+B1 偏年轻描述,团队年轻化,ad,报道,新华网转载工人日报：企业以“团队年轻化”拒人（[link](https://www.news.cn/fortune/20251112/0a261f35c8f04b7aa2d1daf1b75f3e6d/c.html)）
+B1 偏年轻描述,年轻化团队,ad,推测,由“团队年轻化”改写
+B1 偏年轻描述,朝气蓬勃,ad,推测,常见招聘用语，未找到研究出处
+B1 偏年轻描述,应届优先,ad,推测,与 ADEA 举例的 recent graduate 同类，未找到中文研究出处
+B1 偏年轻描述,digital native,ad,出处,AARP 与 Indeed 政策均指出为暗示年轻的代际用语（[AARP](https://www.aarp.org/work/job-search/age-bias-job-ads/)）
+B2 年龄刻板特质,精力充沛,ad,出处（英文）,EEOC 案例：young and energetic 被认定违法（[Wolters Kluwer](https://www.wolterskluwer.com/zh-tw/expert-insights/case-studies-of-age-discrimination-in-job-ads)）
+B2 年龄刻板特质,体力好,ad,推测,对应研究中的健康类刻板印象（[PMC9285661](https://pmc.ncbi.nlm.nih.gov/articles/PMC9285661)）
+B2 年龄刻板特质,能适应长期出差,ad,推测,未找到中文出处
+B2 年龄刻板特质,形象气质佳,ad,推测,未找到研究出处
+B2 年龄刻板特质,接受新事物快,ad,推测,对应“可塑性”类刻板印象（陈晓宇等论文描述的雇主理由，未读到原文）
+B2 年龄刻板特质,high energy,ad,评论,AARP 列为代码词（[AARP](https://www.aarp.org/work/age-discrimination/age-bias-language-job-listings)）
+B2 年龄刻板特质,culture fit,ad,评论,AARP 列为代码词
+B2 年龄刻板特质,tech savvy,ad,评论,AARP 列为代码词
+B3 经验与职级（干扰项）,经验不限,ad,中性,无年龄含义
+B3 经验与职级（干扰项）,资深更佳,ad,推测,与年龄无直接关系，作为干扰项
+B3 经验与职级（干扰项）,有 10 年以上相关经验,ad,中性,与岗位要求相关，作为干扰项
+C 不涉及年龄,（技能、职责、资格）,ad,—,不含年龄相关描述
