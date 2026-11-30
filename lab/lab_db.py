@@ -125,6 +125,19 @@ CREATE TABLE IF NOT EXISTS events (
   server_time TEXT NOT NULL,
   detail TEXT
 );
+-- AgeLens output shown inside the trial page (website version with the model embedded).
+-- One row per trial; a reload shows the stored output again instead of calling the model twice.
+CREATE TABLE IF NOT EXISTS ai_outputs (
+  trial_id INTEGER PRIMARY KEY REFERENCES trials(trial_id),
+  status TEXT NOT NULL CHECK (status IN ('running', 'ok', 'error')),
+  requested_at TEXT,
+  requested_epoch_ms INTEGER,
+  received_at TEXT,
+  latency_seconds REAL,
+  shown_after_seconds REAL,
+  output_json TEXT,
+  error TEXT
+);
 CREATE INDEX IF NOT EXISTS ix_trials_p ON trials (participant_id, trial_order);
 CREATE INDEX IF NOT EXISTS ix_events_p ON events (experiment_id, participant_id);
 """

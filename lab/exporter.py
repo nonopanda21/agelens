@@ -52,6 +52,12 @@ FIELDS = [
     ("issue_type", "报告的问题类型", "同 status 中的问题状态", "未报告为空"),
     ("issue_note", "测试者对问题的补充说明", "文本", "可为空"),
     ("issue_reported_at", "报告问题的时间（浏览器时钟）", "ISO 8601", "未报告为空"),
+    ("ai_status", "网站内嵌 AgeLens 的分析结果状态（只在网站版内嵌 AI 时有）",
+     "ok = 已显示分析; error = 分析失败; running = 请求后没有结果（中途离开）", "无 AI 题、或未内嵌 AI 时为空"),
+    ("ai_latency_seconds", "服务器调用 AgeLens 用了多少秒（网站版内嵌 AI）", "小数", "同上"),
+    ("ai_shown_after_seconds", "材料显示后多少秒，分析出现在测试者屏幕上（包括网络时间）", "小数", "未显示分析为空"),
+    ("time_after_ai_seconds", "分析出现后到点击 Yes/No 的秒数 = time_seconds − ai_shown_after_seconds，"
+     "即扣除等待 AI 的时间后的作答用时", "小数", "未作答或未显示分析为空；刷新后重新显示的不计"),
 ]
 LONG_COLUMNS = [f[0] for f in FIELDS]
 
@@ -69,6 +75,8 @@ EVENT_TEXT = {
     "offline": "浏览器报告断网", "online": "浏览器报告恢复联网",
     "answer_click": "点击 Yes/No", "answer_saved": "服务器保存作答", "duplicate_submit_ignored": "重复提交被忽略",
     "issue_saved": "服务器保存问题报告", "finished": "全部题目结束", "resume_login": "用编号和姓名恢复会话",
+    "ai_requested": "服务器开始调用 AgeLens（网站版内嵌 AI）", "ai_received": "AgeLens 返回分析（detail 为用时）",
+    "ai_failed": "AgeLens 分析失败（detail 为原因）", "ai_shown": "分析显示在测试者屏幕上（detail 为材料显示后的秒数）",
 }
 
 
@@ -92,10 +100,12 @@ def long_rows(conn, experiment_id):
     exp = conn.execute("SELECT * FROM experiments WHERE experiment_id = ?", (experiment_id,)).fetchone()
     rows = conn.execute("""
         SELECT t.*, p.name, p.assignment_block, p.block_table,
-               ec.cv_id, ec.ad_id, ec.gold_match
+               ec.cv_id, ec.ad_id, ec.gold_match,
+               ao.status AS ai_status, ao.latency_seconds AS ai_latency, ao.shown_after_seconds AS ai_after
         FROM trials t
         JOIN participants p USING (participant_id)
         JOIN experiment_cases ec ON ec.experiment_id = t.experiment_id AND ec.case_id = t.case_id
+        LEFT JOIN ai_outputs ao ON ao.trial_id = t.trial_id
         WHERE t.experiment_id = ?
         ORDER BY t.participant_id, t.trial_order""", (experiment_id,)).fetchall()
     out = []
@@ -128,6 +138,12 @@ def long_rows(conn, experiment_id):
                                          if r["elapsed_at_issue_seconds"] is not None else None),
             "issue_type": r["issue_type"], "issue_note": r["issue_note"],
             "issue_reported_at": r["issue_reported_at"],
+            "ai_status": r["ai_status"],
+            "ai_latency_seconds": r["ai_latency"],
+            "ai_shown_after_seconds": r["ai_after"],
+            "time_after_ai_seconds": (round(r["duration_seconds"] - r["ai_after"], 3)
+                                      if answered and r["duration_seconds"] is not None and r["ai_after"] is not None
+                                      else None),
         })
     return out
 
@@ -146,7 +162,8 @@ def event_rows(conn, experiment_id):
 SUMMARY_COLUMNS = ["level", "participant_id", "participant_label", "treatment", "n_assigned",
                    "n_answered", "n_unanswered", "n_not_started", "n_started_unanswered", "n_issue_reported",
                    "n_correct", "accuracy_denominator", "accuracy", "time_denominator",
-                   "mean_time_seconds", "median_time_seconds", "n_timing_flag"]
+                   "mean_time_seconds", "median_time_seconds", "n_timing_flag",
+                   "n_pairs", "diff_mean_time_seconds", "diff_accuracy"]
 
 
 def _summ(rows):
@@ -181,7 +198,26 @@ def summary_rows(long):
             sub = [r for r in long if r["participant_id"] == pid and r["treatment"] == t]
             out.append({"level": "by_participant", "participant_id": pid,
                         "participant_label": "测试者 %03d" % pid, "treatment": t, **_summ(sub)})
+    out.append(within_person(out))
     return out
+
+
+def within_person(summary):
+    """Within-person comparison: for every tester with answered trials in both conditions, take
+    (AI mean - no-AI mean) for time and accuracy, then average over testers. Descriptive only, no test."""
+    by = {}
+    for r in summary:
+        if r["level"] == "by_participant":
+            by.setdefault(r["participant_id"], {})[r["treatment"]] = r
+    dt, da = [], []
+    for pid, d in by.items():
+        if 0 in d and 1 in d and d[0]["n_answered"] and d[1]["n_answered"]:
+            if d[0]["mean_time_seconds"] is not None and d[1]["mean_time_seconds"] is not None:
+                dt.append(d[1]["mean_time_seconds"] - d[0]["mean_time_seconds"])
+            da.append(d[1]["accuracy"] - d[0]["accuracy"])
+    return {"level": "within_person_diff", "n_pairs": len(da),
+            "diff_mean_time_seconds": round(statistics.mean(dt), 3) if dt else None,
+            "diff_accuracy": round(statistics.mean(da), 4) if da else None}
 
 
 def dictionary_rows():
@@ -191,7 +227,10 @@ def dictionary_rows():
     rows += [{"table": "summary", "field": "accuracy", "meaning": "n_correct / accuracy_denominator；分母只含已作答题，"
               "未作答题数单独列在 n_unanswered，没有被删除", "coding": "", "empty": "分母为 0 时为空"},
              {"table": "summary", "field": "mean_time_seconds", "meaning": "已作答题的平均耗时；分母见 time_denominator",
-              "coding": "", "empty": "分母为 0 时为空"}]
+              "coding": "", "empty": "分母为 0 时为空"},
+             {"table": "summary", "field": "within_person_diff", "meaning": "同一测试者“使用 AI 的平均值 − 不使用 AI 的平均值”，"
+              "再对测试者取平均；diff_mean_time_seconds 为正表示用 AI 更慢，diff_accuracy 为正表示用 AI 正确率更高；"
+              "n_pairs 是两种条件下都有作答的测试者人数", "coding": "描述统计，不做显著性检验", "empty": "没有成对数据时为空"}]
     return rows
 
 
@@ -219,5 +258,7 @@ def dictionary_markdown():
     lines += ["", "## 汇总 summary", "",
               "按条件（by_condition）和按测试者 × 条件（by_participant）汇总。",
               "正确率只以已作答题为分母（`accuracy_denominator`），耗时只以有耗时的已作答题为分母（`time_denominator`）；"
-              "未作答、未开始和报告问题的题数分别列出，没有被悄悄排除。本程序不做显著性检验，也不给出“AI 有效”之类的结论。", ""]
+              "未作答、未开始和报告问题的题数分别列出，没有被悄悄排除。本程序不做显著性检验，也不给出“AI 有效”之类的结论。", "",
+              "最后一行 `within_person_diff` 是组内比较：先算每名测试者“使用 AI − 不使用 AI”的平均耗时差和正确率差，"
+              "再对测试者取平均（`n_pairs` 为人数）。耗时差为正表示用 AI 更慢；正确率差为正表示用 AI 更准。", ""]
     return "\n".join(lines)

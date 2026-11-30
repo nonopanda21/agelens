@@ -12,6 +12,7 @@ import os
 import random
 import secrets
 import sys
+import time
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template,
                    request, session, url_for)
@@ -46,9 +47,11 @@ AI_ONLY_ISSUES = ("ai_unavailable", "ai_no_output", "ai_ambiguous")
 KIND = {"cv": ("cvs", "cv_id", "CV"), "ad": ("ads", "ad_id", "招聘广告")}
 
 
-def create_app(db_path, demo=False, web=False):
-    """web=True: mounted inside the public AgeLens site. Demo data only; the admin password comes from
-    AGELENS_LAB_ADMIN_PASSWORD (unset = admin closed); data does not survive a server restart."""
+def create_app(db_path, demo=False, web=False, ai_runner=None):
+    """web=True: mounted inside the public AgeLens site. The admin password comes from
+    AGELENS_LAB_ADMIN_PASSWORD (unset = admin closed); data does not survive a server restart.
+    ai_runner: callable(cv_text, ad_text) -> dict, given by the site (backend/lab_mount.py). When set, AI trials show
+    AgeLens's own output inside the page instead of sending the participant to another window."""
     if web:
         demo = True
     app = Flask(__name__, template_folder=os.path.join(BASE, "templates"),
@@ -65,7 +68,7 @@ def create_app(db_path, demo=False, web=False):
     elif demo and lab_db.get_setting(conn, "admin_password_hash") is None:
         lab_db.set_setting(conn, "admin_password_hash", generate_password_hash(DEMO_PASSWORD))
     conn.close()
-    app.config.update(DB=db_path, DEMO=demo, WEB=web, SECRET_KEY=secret,
+    app.config.update(DB=db_path, DEMO=demo, WEB=web, SECRET_KEY=secret, AI_RUNNER=ai_runner,
                       MAX_CONTENT_LENGTH=50 * 1024 * 1024,
                       SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
                       SESSION_COOKIE_SECURE=web and os.environ.get("AGELENS_PUBLIC") == "1",
@@ -93,7 +96,8 @@ def create_app(db_path, demo=False, web=False):
 
     @app.context_processor
     def _ctx():
-        return {"DEMO": app.config["DEMO"], "WEB": app.config["WEB"], "is_admin": bool(session.get("admin"))}
+        return {"DEMO": app.config["DEMO"], "WEB": app.config["WEB"], "is_admin": bool(session.get("admin")),
+                "AI_EMBEDDED": app.config["AI_RUNNER"] is not None}
 
     def active_experiment():
         return db().execute("SELECT * FROM experiments WHERE status = 'active' "
@@ -233,17 +237,21 @@ def create_app(db_path, demo=False, web=False):
         exp = db().execute("SELECT * FROM experiments WHERE experiment_id = ?", (p["experiment_id"],)).fetchone()
         mat = db().execute("SELECT cv_id, ad_id, cv_title, cv_text, ad_title, ad_text FROM experiment_cases "
                            "WHERE experiment_id = ? AND case_id = ?", (exp["experiment_id"], t["case_id"])).fetchone()
+        embedded = bool(t["treatment"]) and app.config["AI_RUNNER"] is not None
         # Only what the participant may see. No gold answer, no reason, no case id.
         data = {
             "token": token, "api_base": request.script_root + "/api/p/" + token,
             "trial_order": t["trial_order"], "n": exp["n_trials"],
-            "ai": bool(t["treatment"]), "ai_url": exp["ai_url"] if t["treatment"] else None,
+            "ai": bool(t["treatment"]), "ai_url": exp["ai_url"] if t["treatment"] and not embedded else None,
+            "ai_embedded": embedded,
             "cv_text": mat["cv_text"], "ad_text": mat["ad_text"],
             "started_epoch_ms": t["started_epoch_ms"],
         }
-        return render_template("trial.html", p=p, t=t, exp=exp, mat=mat, data=data,
-                               issue_types={k: v for k, v in ISSUE_TYPES.items()
-                                            if t["treatment"] or k not in AI_ONLY_ISSUES})
+        issues = {k: v for k, v in ISSUE_TYPES.items() if t["treatment"] or k not in AI_ONLY_ISSUES}
+        if embedded:   # nothing to open and no verdict to follow: the participant judges after reading the output
+            issues = {k: v for k, v in issues.items() if k not in ("ai_unavailable", "ai_ambiguous")}
+        return render_template("trial.html", p=p, t=t, exp=exp, mat=mat, data=data, ai_embedded=embedded,
+                               issue_types=issues)
 
     @app.route("/p/<token>/done")
     def done(token):
@@ -302,7 +310,7 @@ def create_app(db_path, demo=False, web=False):
     COUNT_FLAG = {"copy_cv": "cv_copy_clicked", "copy_ad": "ad_copy_clicked",
                   "copy_all": "all_copy_clicked", "open_ai": "ai_open_clicked"}
     CLIENT_EVENTS = set(COUNT_FLAG) | {"copy_failed", "open_ai_blocked", "page_hidden", "page_visible",
-                                       "window_blur", "window_focus", "offline", "online", "answer_click"}
+                                       "window_blur", "window_focus", "offline", "online", "answer_click", "ai_shown"}
 
     @app.post("/api/p/<token>/event")
     def api_event(token):
@@ -317,9 +325,76 @@ def create_app(db_path, demo=False, web=False):
         if ev == "offline" and t["status"] == "shown":
             c.execute("UPDATE trials SET timing_flag = ? WHERE trial_id = ?",
                       (_add_flag(t["timing_flag"], "offline"), t["trial_id"]))
+        if ev == "ai_shown" and t["status"] == "shown":
+            # seconds from "materials shown" to "analysis on screen"; kept only the first time (not after a reload)
+            try:
+                after = float(body.get("detail"))
+            except (TypeError, ValueError):
+                after = None
+            if after is not None and after >= 0:
+                c.execute("UPDATE ai_outputs SET shown_after_seconds = ? WHERE trial_id = ? AND status = 'ok' "
+                          "AND shown_after_seconds IS NULL", (round(after, 3), t["trial_id"]))
         lab_db.log_event(c, ev, p["experiment_id"], p["participant_id"], t["case_id"], t["trial_order"],
                          body.get("client_time"), str(body.get("detail") or "")[:500] or None)
         return jsonify(ok=True)
+
+    AI_STALE_SECONDS = 150   # a "running" claim older than this is treated as lost (worker died) and may be retried
+
+    @app.post("/api/p/<token>/ai")
+    def api_ai(token):
+        """Embedded AgeLens: run the site's own check for this trial's CV and ad, once, and keep the output.
+        Called by the trial page right after the materials are shown. Never sees or sends the gold answer."""
+        runner = app.config["AI_RUNNER"]
+        if runner is None:
+            abort(404)
+        body = request.get_json(force=True, silent=True) or {}
+        p, t = api_trial(token, body)
+        if t["treatment"] != 1:
+            abort(400)
+        c = db()
+        row = c.execute("SELECT * FROM ai_outputs WHERE trial_id = ?", (t["trial_id"],)).fetchone()
+        if row is not None and row["status"] == "ok":
+            return jsonify(ok=True, cached=True, output=json.loads(row["output_json"]),
+                           latency_seconds=row["latency_seconds"])
+        if t["status"] != "shown":   # the model is asked only while the trial is on screen and being timed
+            return jsonify(ok=False, error="本题不在作答中"), 409
+        now_ms = int(time.time() * 1000)
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            row = c.execute("SELECT * FROM ai_outputs WHERE trial_id = ?", (t["trial_id"],)).fetchone()
+            busy = row is not None and row["status"] == "running" and \
+                now_ms - (row["requested_epoch_ms"] or 0) < AI_STALE_SECONDS * 1000
+            if busy:
+                c.execute("COMMIT")
+                return jsonify(ok=False, pending=True)
+            c.execute("INSERT OR REPLACE INTO ai_outputs (trial_id, status, requested_at, requested_epoch_ms) "
+                      "VALUES (?, 'running', ?, ?)", (t["trial_id"], now_iso(), now_ms))
+            c.execute("COMMIT")
+        except Exception:
+            if c.in_transaction:
+                c.execute("ROLLBACK")
+            raise
+        lab_db.log_event(c, "ai_requested", p["experiment_id"], p["participant_id"], t["case_id"], t["trial_order"])
+        mat = c.execute("SELECT cv_text, ad_text FROM experiment_cases WHERE experiment_id = ? AND case_id = ?",
+                        (t["experiment_id"], t["case_id"])).fetchone()
+        started = time.monotonic()
+        try:
+            out, err = runner(mat["cv_text"], mat["ad_text"]), None
+        except Exception as e:  # the site's own error text is meant for users; nothing else leaks
+            out, err = None, (getattr(e, "message", None) or str(e) or e.__class__.__name__)[:300]
+        latency = round(time.monotonic() - started, 3)
+        if err is None:
+            c.execute("UPDATE ai_outputs SET status = 'ok', received_at = ?, latency_seconds = ?, output_json = ?, "
+                      "error = NULL WHERE trial_id = ?",
+                      (now_iso(), latency, json.dumps(out, ensure_ascii=False), t["trial_id"]))
+            lab_db.log_event(c, "ai_received", p["experiment_id"], p["participant_id"], t["case_id"], t["trial_order"],
+                             detail=f"latency={latency}s")
+            return jsonify(ok=True, cached=False, output=out, latency_seconds=latency)
+        c.execute("UPDATE ai_outputs SET status = 'error', received_at = ?, latency_seconds = ?, error = ? "
+                  "WHERE trial_id = ?", (now_iso(), latency, err, t["trial_id"]))
+        lab_db.log_event(c, "ai_failed", p["experiment_id"], p["participant_id"], t["case_id"], t["trial_order"],
+                         detail=err)
+        return jsonify(ok=False, error=err), 502
 
     def _finish(token, body, kind):
         """Shared by answer and issue: idempotent, one record per trial."""

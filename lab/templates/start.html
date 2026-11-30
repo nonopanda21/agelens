@@ -8,7 +8,7 @@
   <form method="post" action="{{ url_for('join') }}">
     <label for="name">请输入你的姓名</label>
     <input id="name" name="name" maxlength="60" required autocomplete="off">
-    {% if WEB %}<p class="hint">这是网站上的演示版本，请使用化名，不要输入真实姓名。</p>{% endif %}
+    {% if WEB %}<p class="hint">请使用化名，不要输入真实姓名。</p>{% endif %}
     <button class="btn primary" type="submit">下一步</button>
   </form>
   <p class="hint">系统会自动生成一个测试者编号（例如“测试者 001”），请记下它。</p>

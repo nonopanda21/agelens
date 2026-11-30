@@ -22,6 +22,44 @@ def _lab_dir():
     return ROOT / "lab"
 
 
+# The site's own default question for a pasted ad (frontend/pages/seeker.js DEFAULT_Q.paste)
+AI_QUESTION = "What does the age wording in this ad mean for me, and what should I ask the employer?"
+CV_FILL_CHARS = 1000   # "Fill in from one sentence" reads at most this much, as on the site
+
+
+def ai_enabled():
+    """Embedded AgeLens on AI trials. Off with AGELENS_LAB_AI=0. When the site is invite-only, it stays off unless
+    AGELENS_LAB_AI=1, so the open /lab/ page never gives anonymous visitors model access the rest of the site does not.
+    Model spending is capped by the site's own daily limit either way (llm.py)."""
+    from . import api_access
+    flag = os.environ.get("AGELENS_LAB_AI", "").strip()
+    if flag == "0":
+        return False
+    if api_access.gate_enabled():
+        return flag == "1"
+    return True
+
+
+def run_agelens(cv_text, ad_text):
+    """One AgeLens check for a CV–ad pair, exactly as a visitor would get it on the site: the CV is read by
+    "Fill in for me" (rules, first 1000 characters), the ad goes through Check an ad (rules first, then the model if
+    connected). Returns only display text; the gold answer is never involved."""
+    from . import api_seeker, profile_text
+    profile = profile_text.parse(cv_text[:CV_FILL_CHARS]).get("fields", {})
+    b = api_seeker.check_pasted({"text": ad_text, "question": AI_QUESTION, "question_default": True, "profile": profile})
+    summ = b.get("summary") or {}
+    sections = [{"key": h["key"], "title": h["title"], "items": [st.get("text") or "" for st in b["answer"].get(h["key"], [])]}
+                for h in b.get("headings", [])]
+    read = "、".join(f"{k} {v}" for k, v in (("年龄", profile.get("age")), ("学历", profile.get("education")),
+                                             ("工作年限", profile.get("years_experience"))) if v not in (None, ""))
+    notes = ["AgeLens 从 CV 中读到：" + (read or "没有读到年龄等信息")]
+    if b.get("ai_status") != "used" and b.get("ai_note"):
+        notes.append(b["ai_note"])
+    return {"summary": [x for x in (summ.get("states"), summ.get("relates")) if x],
+            "sections": sections, "note": " ".join(notes),
+            "ai_status": b.get("ai_status"), "generation_mode": b.get("generation_mode")}
+
+
 def get_app():
     global _app
     with _lock:
@@ -34,8 +72,10 @@ def get_app():
             # next to the site's own database (data/ by default; a temp dir in tests)
             path = os.environ.get("AGELENS_LAB_DB") or str(db.DB_PATH.parent / "lab_web_bank.db")
             # the 100-question bank, with the experiment already started so visitors can answer at once
-            bank_loader.load(path, name="AgeLens 匹配实验（演示）", ai_url="/#/seeker", start=True, seed="web-demo")
-            _app = lab_app.create_app(path, web=True)
+            import secrets
+            bank_loader.load(path, name="AgeLens 匹配实验", ai_url="/#/seeker", start=True,
+                             seed="web-" + secrets.token_hex(4))
+            _app = lab_app.create_app(path, web=True, ai_runner=run_agelens if ai_enabled() else None)
         return _app
 
 

@@ -75,7 +75,91 @@
     var now = Date.now();
     if (D.started_epoch_ms) { resumed = true; startedEpoch = D.started_epoch_ms; }
     else { startedEpoch = now; }
-    startCall(now);
+    startCall(now).then(function () { if (D.ai_embedded) runAI(); });
+  }
+
+  // ---------------------------------------------------------------- embedded AgeLens (website version)
+  var aiReady = !D.ai_embedded;   // answers stay locked on an embedded-AI trial until the analysis is on screen
+  var HEAD_ZH = { explicit: '广告明确写了什么', exceptions: '有哪些例外', relates: '与这位求职者的关系',
+                  cannot: '目前无法确定的', ask: '可以进一步询问的' };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;   // AgeLens output is shown as text only, never as markup
+    return e;
+  }
+
+  function renderAI(out) {
+    var box = $('ai-out');
+    box.textContent = '';
+    if (out.summary && out.summary.length) {
+      var s = el('div', 'ai-sum');
+      s.appendChild(el('h3', null, '简要'));
+      out.summary.forEach(function (line) { s.appendChild(el('p', null, line)); });
+      box.appendChild(s);
+    }
+    (out.sections || []).forEach(function (sec) {
+      if (!sec.items || !sec.items.length) return;
+      var d = el('div', 'ai-sec');
+      d.appendChild(el('h3', null, HEAD_ZH[sec.key] || sec.title || ''));
+      var ul = el('ul');
+      sec.items.forEach(function (it) { ul.appendChild(el('li', null, it)); });
+      d.appendChild(ul);
+      box.appendChild(d);
+    });
+    if (out.note) box.appendChild(el('p', 'hint', out.note));
+    box.hidden = false;
+  }
+
+  function unlockAnswers() {
+    aiReady = true;
+    $('ai-panel').setAttribute('aria-busy', 'false');
+    if (locked) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.answer'), function (b) { b.disabled = false; });
+  }
+
+  var aiRunning = false;
+  async function runAI() {
+    if (aiRunning) return;
+    aiRunning = true;
+    $('ai-fail').hidden = true;
+    say('ai-status', 'AgeLens 正在分析，通常需要 10–30 秒。计时没有暂停，可以先阅读材料。');
+    for (var attempt = 0; attempt < 80; attempt++) {
+      var r = null;
+      try { r = await post('/ai', { trial_order: D.trial_order }); } catch (e) { r = null; }
+      if (r && r.j && r.j.ok) {
+        renderAI(r.j.output || {});
+        var after = Math.round(elapsed().sec * 1000) / 1000;
+        say('ai-status', r.j.cached ? '已显示本题之前得到的分析。' : 'AgeLens 已完成分析（用时 ' + r.j.latency_seconds + ' 秒）。');
+        logEvent('ai_shown', String(after));
+        unlockAnswers();
+        aiRunning = false;
+        return;
+      }
+      if (r && r.j && r.j.pending) { await sleep(3000); continue; }          // another request for this trial is running
+      if (r && r.status === 409) { await sleep(1000); continue; }           // start not recorded yet
+      if (r && r.status >= 400 && r.status !== 502) break;
+      if (r && r.status === 502) {
+        say('ai-status', 'AgeLens 这次没有返回结果：' + (r.j.error || '未知原因') + '。可以重新分析，或记录为“AI 没有输出”。', true);
+        logEvent('ai_shown', 'error');
+        $('ai-fail').hidden = false;
+        aiRunning = false;
+        return;
+      }
+      await sleep(2000);                                                    // network trouble: try again
+    }
+    say('ai-status', '暂时无法连接 AgeLens。可以重新分析，或记录为“AI 没有输出”。', true);
+    $('ai-fail').hidden = false;
+    aiRunning = false;
+  }
+
+  if (D.ai_embedded) {
+    $('ai-retry').addEventListener('click', function () { runAI(); });
+    $('ai-giveup').addEventListener('click', function () {
+      if (locked || t0 === null) return;
+      finish('issue', { issue_type: 'ai_no_output', note: 'AgeLens 分析失败后由测试者跳过' });
+    });
   }
 
   function whenVisibleAndPainted(fn) {
@@ -135,7 +219,7 @@
 
   Array.prototype.forEach.call(document.querySelectorAll('.answer'), function (b) {
     b.addEventListener('click', function () {
-      if (locked || t0 === null) return;
+      if (locked || t0 === null || !aiReady) return;
       var q = Number(b.getAttribute('data-q'));
       logEvent('answer_click', 'qualify=' + q);
       finish('answer', { qualify: q, ai_declared: !!D.ai });

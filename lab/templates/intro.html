@@ -17,6 +17,14 @@
   <h3>不使用 AI 的题</h3>
   <p>只阅读 CV 和广告，独立判断。不要使用 AgeLens、搜索引擎、翻译或其他任何工具。</p>
   <h3>使用 AI 的题</h3>
+  {% if AI_EMBEDDED %}
+  <ol>
+    <li>题目出现后，AgeLens 会自动分析本题的 CV 和广告，分析结果显示在材料下方，通常需要 10–30 秒。等待期间可以先阅读材料。</li>
+    <li>阅读 CV、广告和 AgeLens 的分析后，<strong>由你自己判断</strong>是否匹配，再选择 Yes 或 No。AgeLens 不替你作出判断。分析出现之前不能作答。</li>
+    <li>如果 AgeLens 分析失败，可以点“重新分析”，或记录为“AI 没有输出”后进入下一题。</li>
+  </ol>
+  <p class="hint">计时从材料出现开始，到你点击 Yes 或 No 为止，包括等待 AgeLens 的时间（等待时间也会单独记录）。</p>
+  {% else %}
   <ol>
     <li>点击“复制本题全部材料”（或分别复制 CV 和广告）。</li>
     <li>点击“打开 AgeLens”，在 AgeLens 中粘贴本题材料、运行分析、阅读结果。</li>
@@ -28,6 +36,7 @@
   <p>可以现在先打开 AgeLens 窗口并把它放在屏幕一侧，正式题目开始后再使用：</p>
   <button type="button" class="btn" id="prep-open" data-url="{{ exp.ai_url }}" data-log="{{ url_for('prep_open', token=p.token) }}">提前打开 AgeLens 窗口</button>
   <span id="prep-msg" class="msg" role="status"></span>
+  {% endif %}
 </section>
 <form method="post" action="{{ url_for('begin', token=p.token) }}" class="card">
   <label class="chk"><input type="checkbox" name="confirm" value="1" required> 我已阅读并理解以上说明</label>

@@ -70,7 +70,7 @@ class LabMount(unittest.TestCase):
         op, _ = self.client()
         s, page, r = self.go(op, "GET", "/lab/")
         self.assertEqual(s, 200)
-        self.assertIn("网站版", page)
+        self.assertNotIn("demo-banner", page)                               # participants see no demo or data warning
         self.assertIn("请使用化名", page)
         self.assertEqual(r.headers["X-Frame-Options"], "DENY")
         for href in re.findall(r'(?:href|src|action)="([^"]+)"', page):
@@ -79,6 +79,36 @@ class LabMount(unittest.TestCase):
         self.assertEqual(self.go(op, "GET", "/lab/static/trial.js")[0], 200)
         self.assertEqual(self.go(op, "GET", "/api/health")[0], 200)     # the site itself still works
         self.assertEqual(self.go(op, "GET", "/")[0], 200)
+
+    def test_embedded_agelens_on_an_ai_trial(self):
+        """An AI trial on the site shows AgeLens's own check (rules only here: no model is connected in tests)."""
+        saved = {k: os.environ.pop(k) for k in ("AGELENS_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY") if k in os.environ}
+        try:
+            p, _ = self.client()
+            s, page, r = self.go(p, "POST", "/lab/join", {"name": "化名乙"})
+            token = re.search(r"/lab/p/([\w-]+)/intro", r.url).group(1)
+            self.go(p, "POST", f"/lab/p/{token}/begin", {"confirm": "1"})
+            for order in range(1, 9):
+                s, page, _ = self.go(p, "GET", f"/lab/p/{token}/trial")
+                data = json.loads(re.search(r'<script id="trial-data" type="application/json">(.*?)</script>', page, re.S).group(1))
+                self.assertEqual(data["trial_order"], order)
+                self.go(p, "POST", data["api_base"] + "/start", json_body={"trial_order": order, "client_epoch_ms": 1000 + order, "client_iso": "x"})
+                if data["ai_embedded"]:
+                    self.assertIn('id="ai-panel"', page)
+                    self.assertIsNone(data["ai_url"])
+                    s, out, _ = self.go(p, "POST", data["api_base"] + "/ai", json_body={"trial_order": order})
+                    self.assertEqual(s, 200, out)
+                    j = json.loads(out)
+                    self.assertTrue(j["ok"])
+                    self.assertTrue(j["output"]["summary"])
+                    self.assertIn("AgeLens 从 CV 中读到：年龄", j["output"]["note"])
+                    self.assertNotIn("gold", out)
+                    break
+                self.go(p, "POST", data["api_base"] + "/answer", json_body={"trial_order": order, "qualify": 1, "submit_id": f"e{order}", "duration_seconds": 3.0})
+            else:
+                self.fail("no AI trial among the 8")
+        finally:
+            os.environ.update(saved)
 
     def test_admin_password_from_env_and_flow(self):
         op, jar = self.client()
@@ -93,6 +123,7 @@ class LabMount(unittest.TestCase):
         self.assertTrue(all(c.path == "/lab" for c in jar if c.name.startswith("agelens_lab")))
         self.assertIn('/#/seeker', page)                                   # AI link points at this site
         self.assertIn("进行中", page)                                       # the site version starts the demo at once
+        self.assertIn("立即导出", page)                                     # the admin is told to export after each session
         # participant
         p, _ = self.client()
         s, page, r = self.go(p, "POST", "/lab/join", {"name": "化名甲"})

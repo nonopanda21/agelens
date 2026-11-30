@@ -12,7 +12,9 @@
   <span class="cond noai">本题条件：不使用 AI</span>
   {% endif %}
 </div>
-{% if t.treatment %}
+{% if t.treatment and ai_embedded %}
+<div class="instr ai">本题使用 AI：AgeLens 会自动分析这则广告和 CV，分析结果显示在材料下方。请阅读 CV、广告和 AgeLens 的分析，再判断是否匹配。分析出来之前不能作答。</div>
+{% elif t.treatment %}
 <div class="instr ai">本题请按照 AgeLens 给出的判断选择 Yes 或 No。请完整提交本题材料，不自行修改条件，不另行作出独立判断。</div>
 <div class="ai-tools">
   <button type="button" class="btn" data-copy="cv">复制 CV</button>
@@ -22,7 +24,7 @@
   <span id="copy-msg" class="msg" role="status" aria-live="polite"></span>
 </div>
 {% if exp.ai_steps %}<details class="steps"><summary>AgeLens 操作步骤</summary><div class="criteria">{{ exp.ai_steps }}</div></details>{% endif %}
-{% else %}
+{% elif not t.treatment %}
 <div class="instr noai">本题请独立判断：只阅读 CV 和广告，不使用 AgeLens 或其他任何工具。</div>
 {% endif %}
 <div class="panes">
@@ -35,8 +37,23 @@
     <div class="doc" id="ad-text" tabindex="0">{{ mat.ad_text }}</div>
   </section>
 </div>
+{% if ai_embedded %}
+<section class="ai-panel" id="ai-panel" aria-labelledby="ai-h" aria-busy="true">
+  <h2 id="ai-h">AgeLens 的分析</h2>
+  <p class="ai-status" id="ai-status" role="status" aria-live="polite">AgeLens 正在分析，通常需要 10–30 秒。计时没有暂停，可以先阅读材料。</p>
+  <div id="ai-out" hidden></div>
+  <div class="row" id="ai-fail" hidden>
+    <button type="button" class="btn" id="ai-retry">重新分析</button>
+    <button type="button" class="btn quiet" id="ai-giveup">记录为“AI 没有输出”，进入下一题</button>
+  </div>
+  <p class="hint">以下是 AgeLens 原文输出（英文，引用的广告原句保留中文）。标题为本页翻译。AgeLens 不替你判断是否匹配。</p>
+</section>
+{% endif %}
 <div class="answer-bar">
-  {% if t.treatment %}
+  {% if ai_embedded %}
+  <button type="button" class="btn answer yes" data-q="1" disabled>Yes / 匹配</button>
+  <button type="button" class="btn answer no" data-q="0" disabled>No / 不匹配</button>
+  {% elif t.treatment %}
   <button type="button" class="btn answer yes" data-q="1">Yes / 匹配<small>按照 AI 结果提交</small></button>
   <button type="button" class="btn answer no" data-q="0">No / 不匹配<small>按照 AI 结果提交</small></button>
   <button type="button" class="btn quiet" id="ai-ambiguous">AI 未给出明确判断</button>

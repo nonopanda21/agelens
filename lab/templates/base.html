@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
-{% if WEB %}<div class="demo-banner">网站版 · 仅供演示和彩排 · 服务器重启或重新部署会清空全部数据 · 正式实验请使用本地 App</div>
+{% if WEB %}{% if is_admin %}<div class="demo-banner">网站版 · 数据只存在网站服务器上，服务器重启、重新部署或长时间无人访问后休眠都会清空全部数据 · 每场测试结束后请立即导出 CSV</div>{% endif %}
 {% elif DEMO %}<div class="demo-banner">演示模式 · 演示数据库 · 数据不属于正式实验</div>{% endif %}
 <header class="top">
   <span class="brand">AgeLens CV–招聘广告匹配实验</span>
