@@ -3,6 +3,8 @@
 # As written it starts an OPEN demo (no invite code; reviewer and study desks closed). Optional, added later in the
 # Render dashboard (Environment), never committed: AGELENS_INVITES (turns the invite gate on; scripts/invite.py env),
 # AGELENS_REVIEWER_TOKEN (opens the reviewer desk), AGELENS_LAB_ADMIN_PASSWORD (opens the /lab/ demo admin desk).
+# Separate test site (same repo, second service): AGELENS_LAB_ONLY=1 there sends / to /lab/; on the main site
+# AGELENS_LAB_URL=https://<test site> sends every /lab/ link there instead of serving the test itself.
 services:
   - type: web
     name: agelens-demo

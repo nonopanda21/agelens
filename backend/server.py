@@ -187,9 +187,20 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status, obj):
         self._send(Response(json.dumps(obj, ensure_ascii=False), status, "application/json; charset=utf-8"))
 
+    def _redirect(self, location, code=302):
+        self.send_response(code)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _dispatch(self):
         u = urlparse(self.path)
+        if os.environ.get("AGELENS_LAB_ONLY") == "1" and u.path in ("/", "", "/index.html"):
+            return self._redirect("/lab/")   # the separate test site: its address opens the experiment
         if u.path == "/lab" or u.path.startswith("/lab/"):   # the matching experiment (lab/), a demo on this site
+            lab_url = (os.environ.get("AGELENS_LAB_URL") or "").strip().rstrip("/")
+            if lab_url:   # the experiment runs on its own site; this one only points there
+                return self._redirect(lab_url + u.path + ("?" + u.query if u.query else ""))
             return self._lab(u)
         try:
             if u.path.startswith("/api/"):
@@ -221,11 +232,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _lab(self, u):
         if u.path == "/lab":
-            self.send_response(301)
-            self.send_header("Location", "/lab/")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-            return
+            return self._redirect("/lab/", 301)
         try:
             from . import lab_mount
             lab_mount.handle(self)

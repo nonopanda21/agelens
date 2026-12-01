@@ -80,6 +80,22 @@ class LabMount(unittest.TestCase):
         self.assertEqual(self.go(op, "GET", "/api/health")[0], 200)     # the site itself still works
         self.assertEqual(self.go(op, "GET", "/")[0], 200)
 
+    def test_separate_test_site_flags(self):
+        op, _ = self.client(follow=False)
+        try:
+            os.environ["AGELENS_LAB_URL"] = "https://lab.example.org/"   # main site: the test lives elsewhere
+            s, _, r = self.go(op, "GET", "/lab/p/abc/intro?x=1")
+            self.assertEqual((s, r.headers["Location"]), (302, "https://lab.example.org/lab/p/abc/intro?x=1"))
+            self.assertEqual(self.go(op, "GET", "/")[0], 200)                # the site itself is unchanged
+            os.environ.pop("AGELENS_LAB_URL")
+            os.environ["AGELENS_LAB_ONLY"] = "1"                              # test site: its address opens the test
+            s, _, r = self.go(op, "GET", "/")
+            self.assertEqual((s, r.headers["Location"]), (302, "/lab/"))
+            self.assertEqual(self.go(op, "GET", "/lab/")[0], 200)
+        finally:
+            os.environ.pop("AGELENS_LAB_URL", None)
+            os.environ.pop("AGELENS_LAB_ONLY", None)
+
     def test_embedded_agelens_on_an_ai_trial(self):
         """An AI trial on the site shows AgeLens's own check (rules only here: no model is connected in tests)."""
         saved = {k: os.environ.pop(k) for k in ("AGELENS_LLM_PROVIDER", "OPENAI_API_KEY", "ANTHROPIC_API_KEY") if k in os.environ}
